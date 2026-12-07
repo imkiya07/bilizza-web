@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bilizza Business Manager</title>
+<style>
+:root{
+  --blue:#1B9BD8; --blue2:#1E8FE0; --blue-dark:#0D7CB5; --navy:#0A1428; --ink:#1C2B36;
+  --muted:#6B7F8D; --line:#DCEBF4; --card:#ffffff; --danger:#E5534B; --success:#2FA84F;
+  --warn:#F0A020; --purple:#7C5CD6; --pink:#E5639A; --orange:#F07D2B; --teal:#19B5A6;
+  --shadow:0 6px 24px rgba(13,60,90,.08); --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Bengali",sans-serif;
+  color:var(--ink); min-height:100vh;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 2px, transparent 2px 16px),
+    linear-gradient(135deg,#CDEBF9 0%, #E4F4FD 45%, #F2FAFF 100%);
+  background-attachment:fixed;
+}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:15px}
+a{color:var(--blue-dark)}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#B9D9EC;border-radius:9px}
+
+/* ---------- layout ---------- */
+#app{display:none}
+#app.on{display:block}
+.sidebar{
+  position:fixed;top:12px;left:12px;bottom:12px;width:230px;background:var(--navy);
+  border-radius:20px;padding:20px 14px;overflow-y:auto;z-index:40;color:#D7E5F2;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px 18px}
+.logo-tile{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2FB3EC,#1273B8);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;flex:none;
+  box-shadow:0 4px 12px rgba(27,155,216,.45)}
+.brand b{color:#fff;font-size:17px;display:block;line-height:1.1}
+.brand span{font-size:11.5px;color:#8FA6BC}
+.nav-sec{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5F7490;padding:14px 10px 6px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;color:#B9CBDC;
+  font-size:14.5px;font-weight:600;margin:2px 0;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+.nav-item svg{flex:none;opacity:.9}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:var(--blue2);color:#fff;box-shadow:0 4px 14px rgba(30,143,224,.4)}
+.main{margin-left:254px;padding:22px 26px 40px;max-width:1460px}
+.mobile-header{display:none}
+.tabbar{display:none}
+
+/* ---------- generic ---------- */
+.btn{display:inline-flex;align-items:center;gap:7px;border:none;border-radius:11px;padding:10px 16px;
+  font-size:14.5px;font-weight:700;background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(27,155,216,.35)}
+.btn:hover{background:var(--blue-dark)}
+.btn.ghost{background:#fff;color:var(--blue-dark);box-shadow:var(--shadow)}
+.btn.danger{background:var(--danger);box-shadow:0 4px 12px rgba(229,83,75,.3)}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:9px}
+.btn.gray{background:#EDF4F9;color:var(--ink);box-shadow:none}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card h3{font-size:17px;color:var(--ink)}
+.card .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:none;background:#fff;padding:8px 15px;border-radius:999px;font-size:13.5px;font-weight:600;
+  color:var(--ink);box-shadow:0 2px 8px rgba(13,60,90,.07)}
+.pill.active{background:var(--blue2);color:#fff}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:9px 10px;border-bottom:2px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #EEF5FA;vertical-align:top}
+tr:hover td{background:#F7FCFF}
+.table-wrap{overflow-x:auto}
+.empty{padding:38px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.searchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.searchbar input[type=search],.searchbar select{padding:10px 13px;border:1.5px solid var(--line);border-radius:11px;background:#fff;min-width:0}
+.searchbar input[type=search]{flex:1;min-width:170px}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.page-head h2{font-size:23px}
+.toolbar-note{color:var(--muted);font-size:13px}
+
+/* ---------- dashboard ---------- */
+.welcome-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.welcome-row h1{font-size:31px;font-weight:800;letter-spacing:-.01em}
+.welcome-row h1 .bl{color:var(--blue)}
+.welcome-row .hi{color:#47606F;font-size:14.5px;margin-top:3px}
+.welcome-actions{display:flex;align-items:center;gap:10px}
+.lang-toggle{display:flex;background:#fff;border-radius:999px;box-shadow:var(--shadow);overflow:hidden}
+.lang-toggle button{border:none;background:none;padding:8px 14px;font-weight:700;font-size:13px;color:var(--muted)}
+.lang-toggle button.active{background:var(--blue);color:#fff}
+.dash-top{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;margin-bottom:18px}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.mini{border-radius:14px;padding:14px 16px}
+.mini .lbl{font-size:13.5px;font-weight:600;color:#41586A}
+.mini .val{font-size:25px;font-weight:800;margin-top:2px}
+.t-green{background:#E4F6E9}.t-green .val{color:#1E9E50}
+.t-lav{background:#ECE7FB}.t-lav .val{color:#7C5CD6}
+.t-cream{background:#FBF3D9}.t-cream .val{color:#B8860B}
+.t-blue{background:#E3F1FB}.t-blue .val{color:#1280BE}
+.t-pink{background:#FDE8EC}.t-pink .val{color:#D6455B}
+.t-peach{background:#FDEEDD}.t-peach .val{color:#D96F16}
+.t-gray{background:#EEF2F5}.t-gray .val{color:#54687A}
+.t-teal{background:#DFF7F3}.t-teal .val{color:#0E9484}
+.sales-big{font-size:34px;font-weight:800;color:#1E9E50;margin-top:2px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:16px;padding:0 2px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:44px;border-radius:7px 7px 3px 3px;background:#BFE0F5;min-height:3px}
+.bar.today{background:var(--blue)}
+.bar-lbl{font-size:12px;color:var(--muted);font-weight:600}
+.donut-wrap{display:flex;align-items:center;gap:18px;margin-top:8px;flex-wrap:wrap}
+.legend{flex:1;min-width:150px}
+.legend div{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3.5px 0;color:#33475A}
+.legend .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.legend b{margin-left:auto;font-weight:700}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.stat-tile{border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat-tile .lbl{font-size:13.5px;font-weight:600;color:#41586A}
+.stat-tile .val{font-size:24px;font-weight:800;margin-top:3px}
+
+/* ---------- modal / forms ---------- */
+.overlay{position:fixed;inset:0;background:rgba(8,25,40,.5);z-index:80;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:22px 12px}
+.overlay.on{display:flex}
+.modal{background:#fff;border-radius:20px;width:100%;max-width:640px;padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.25);margin:auto}
+.modal.wide{max-width:860px}
+.modal h3{font-size:19px;margin-bottom:4px}
+.modal .msub{color:var(--muted);font-size:13.5px;margin-bottom:14px}
+.f-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f-grid .full{grid-column:1/-1}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#41586A;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#FBFDFE}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue)}
+.field .err{color:var(--danger);font-size:12px;margin-top:3px;display:none}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.item-row{display:grid;grid-template-columns:2.2fr .7fr 1fr .4fr;gap:8px;margin-bottom:8px;align-items:end}
+.item-row select,.item-row input{width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px}
+.icon-btn{border:none;background:#FDECEA;color:var(--danger);width:36px;height:36px;border-radius:10px;font-size:16px;font-weight:800}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 18px;margin:10px 0}
+.kv div span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.kv div b{font-size:14.5px}
+.timeline{margin-top:8px}
+.timeline div{display:flex;gap:10px;font-size:13.5px;padding:5px 0;color:#33475A}
+.timeline .tdot{width:9px;height:9px;border-radius:50%;background:var(--blue);margin-top:5px;flex:none}
+
+/* ---------- toast / login ---------- */
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#12283A;color:#fff;
+  padding:11px 22px;border-radius:999px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;transition:.25s;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#login{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 2px, transparent 2px 16px),linear-gradient(135deg,#CDEBF9,#F2FAFF)}
+#login .box{background:#fff;border-radius:22px;box-shadow:0 20px 60px rgba(13,60,90,.18);padding:32px 28px;width:100%;max-width:380px;text-align:center}
+#login .logo-tile{margin:0 auto 12px;width:56px;height:56px;font-size:28px;border-radius:16px}
+#login h2{font-size:22px}#login p{color:var(--muted);font-size:13.5px;margin:5px 0 18px}
+#login input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:12px;text-align:center;font-size:16px}
+#login .btn{width:100%;justify-content:center;padding:12px}
+#login .hint{font-size:12.5px;color:var(--muted);margin-top:14px;background:#F2F9FD;border-radius:10px;padding:9px}
+#login .lerr{color:var(--danger);font-size:13px;min-height:18px;margin-bottom:6px}
+
+/* ---------- product tile ---------- */
+.p-tile{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;flex:none}
+.prod-cell{display:flex;gap:11px;align-items:center}
+.prod-cell .nm{font-weight:700}
+.prod-cell .sm{font-size:12.5px;color:var(--muted)}
+.list-manager{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.list-manager h4{margin-bottom:9px;font-size:15px}
+.tagrow{display:flex;flex-wrap:wrap;gap:7px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:#EFF7FC;border:1px solid var(--line);padding:5px 7px 5px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.tag button{border:none;border-radius:50%;width:19px;height:19px;font-size:11px;line-height:1;background:#fff;color:var(--muted)}
+.tag button:hover{color:var(--danger)}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;min-width:0}
+.report-sec{margin-bottom:18px}
+.report-sec h3{margin-bottom:8px}
+.pnl-row{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #EEF5FA;font-size:15px}
+.pnl-row.total{font-weight:800;font-size:17px;border-bottom:none;color:var(--blue-dark)}
+
+/* ---------- invoice print ---------- */
+#printArea{display:none}
+@media print{
+  body>*{display:none!important}
+  body>#printArea{display:block!important}
+  #printArea{color:#000}
+}
+
+/* ---------- responsive ---------- */
+@media(max-width:1100px){.dash-top{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:14px 13px 96px}
+  .mobile-header{display:flex;align-items:center;gap:10px;padding:12px 14px 2px}
+  .mobile-header .logo-tile{width:36px;height:36px;font-size:18px;border-radius:10px}
+  .mobile-header b{font-size:16px}.mobile-header span{display:block;font-size:11px;color:var(--muted)}
+  .welcome-row h1{font-size:25px}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:#0D1526;z-index:60;
+    padding:7px 4px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}
+  .tabbar button{background:none;border:none;color:#8FA6BC;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;padding:4px 8px}
+  .tabbar button.active{color:#fff}
+  .tabbar button.active svg{color:#3FB0EE}
+  .f-grid{grid-template-columns:1fr}
+  .item-row{grid-template-columns:1.6fr .6fr .9fr .4fr}
+  #toast{bottom:110px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="box">
+    <div class="logo-tile">B</div>
+    <h2>Bilizza</h2>
+    <p data-i18n="loginSub">Business Manager — sign in to continue</p>
+    <div class="lerr" id="loginErr"></div>
+    <input id="loginName" type="text" autocomplete="username">
+    <input id="loginPass" type="password" inputmode="numeric" autocomplete="current-password">
+    <button class="btn" id="loginBtn" data-i18n="loginBtn">Login</button>
+    <div class="hint" id="loginHint"></div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="mobile-header">
+    <div class="logo-tile">B</div>
+    <div><b>Bilizza</b><span>Business Manager</span></div>
+  </div>
+  <main class="main" id="view"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+
+<div class="overlay" id="overlay"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Bilizza Business Manager — Web edition
+   Data layer: vanilla JS over localStorage (single versioned key).
+   Mirrors the Flutter app's entities, stock rules and P&L rules.
+===================================================================== */
+const LS_KEY = "bilizza_web_v1";
+
+/* ---------- constants (spec v1.0) ---------- */
+const ORDER_STATUSES = ["New","Confirmed","Processing","Ready to Ship","Shipped","Delivered","Cancelled","Returned","Exchanged"];
+const MESSAGE_STATUSES = ["New Message","Replied","Reply Pending","Interested","Follow-up Required","Converted to Order","No Response"];
+const INTEREST_LEVELS = ["Low","Medium","High","Very High"];
+const COURIER_STATUSES = ["Pending","Pickup Requested","Picked Up","In Transit","Delivered","Cancelled","Returned"];
+const MOVEMENT_TYPES = ["Opening","Purchase","Sale","Reserve","Release","Cancelled Order","Returned","Damaged","Adjustment"];
+const STATUS_COLORS = {"Delivered":"#2FA84F","Shipped":"#1B9BD8","Confirmed":"#7C5CD6","New":"#F0A020","Cancelled":"#E5534B","Returned":"#9AA5B1","Processing":"#19B5A6","Ready to Ship":"#E5639A","Exchanged":"#F07D2B"};
+const TILE_COLORS = ["#1B9BD8","#7C5CD6","#19B5A6","#F07D2B","#E5639A","#2FA84F","#0D7CB5","#B8860B"];
+const DISTRICTS = ["Dhaka","Gazipur","Narayanganj","Chattogram","Cox's Bazar","Cumilla","Sylhet","Mymensingh","Rajshahi","Khulna","Barishal","Rangpur","Bogura","Jashore","Kushtia","Feni","Noakhali","Tangail","Faridpur","Pabna","Dinajpur","Other"];
+
+/* ---------- i18n (main UI labels) ---------- */
+const I18N = {
+  en:{dashboard:"Dashboard",customers:"Customers",orders:"Orders",products:"Products",messages:"Messages",inventory:"Inventory",suppliers:"Suppliers",purchases:"Purchases",boosting:"Boosting",couriers:"Couriers",income:"Income",expenses:"Expenses",dues:"Customer & Supplier Due",reports:"Reports",settings:"Settings",operations:"Operations",finance:"Finance",home:"Home",more:"More",newOrder:"+ New Order",welcome:"Welcome to",hi:"Hi",loginSub:"Business Manager — sign in to continue",loginBtn:"Login",saved:"Saved",deleted:"Deleted",logout:"Logout"},
+  bn:{dashboard:"ড্যাশবোর্ড",customers:"কাস্টমার",orders:"অর্ডার",products:"প্রোডাক্ট",messages:"মেসেজ",inventory:"ইনভেন্টরি",suppliers:"সাপ্লায়ার",purchases:"ক্রয়",boosting:"বুস্টিং",couriers:"কুরিয়ার",income:"আয়",expenses:"খরচ",dues:"কাস্টমার ও সাপ্লায়ার বকেয়া",reports:"রিপোর্ট",settings:"সেটিংস",operations:"অপারেশনস",finance:"ফাইন্যান্স",home:"হোম",more:"আরও",newOrder:"+ নতুন অর্ডার",welcome:"স্বাগতম",hi:"হাই",loginSub:"বিজনেস ম্যানেজার — চালিয়ে যেতে লগইন করুন",loginBtn:"লগইন",saved:"সেভ হয়েছে",deleted:"মুছে ফেলা হয়েছে",logout:"লগআউট"}
+};
+let LANG = "en";
+const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => "৳" + Number(Math.round(Number(n)||0)).toLocaleString("en-IN");
+const num = v => { const x = parseFloat(v); return isNaN(x)?0:x; };
+const int = v => { const x = parseInt(v,10); return isNaN(x)?0:x; };
+function dstr(d){ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+const todayStr = () => dstr(new Date());
+function addDays(base,n){ const d=new Date(base); d.setDate(d.getDate()+n); return d; }
+function inRange(dateStr, r){ return dateStr >= r.start && dateStr <= r.end; }
+function initials(name){ return String(name||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase(); }
+function tileColor(id){ return TILE_COLORS[Math.abs(int(id)) % TILE_COLORS.length]; }
+function toast(msg){ const el=$("#toast"); el.textContent=msg; el.classList.add("on"); clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove("on"),1800); }
+
+/* ---------- default state ---------- */
+function defaultState(){
+  return {
+    version:1,
+    seq:{customer:1,product:1,variant:1,order:1,movement:1,supplier:1,purchase:1,payment:1,shipment:1,campaign:1,income:1,expense:1,message:1,user:2,orderNo:1},
+    settings:{
+      businessName:"Bilizza", adminName:"Admin", language:"en", seedLoaded:false,
+      productCategories:["Baby Clothing","Baby Toys","Baby Feeding Products","Baby Care Products","Baby Accessories","Other Baby Products"],
+      couriers:["Steadfast","Pathao","RedX","Sundarban","Own Delivery","Other Courier"],
+      paymentMethods:["Cash","bKash","Nagad","Rocket","Bank Transfer","Other"],
+      incomeCategories:["Product Sales","Delivery Charge Collected","Advance Payment","Customer Due Collection","Other Income"],
+      expenseCategories:["Product Purchase","Facebook Boosting","Courier Expense","Packaging Cost","Staff Salary","Office Rent","Electricity Bill","Internet Bill","Return Loss","Damaged Product Loss","Other Expense"],
+      customerCategories:["New Customer","Interested","Order Confirmed","Follow-up Needed","No Response","Regular Customer","VIP Customer","Inactive Customer"]
+    },
+    users:[{id:1,name:"Admin",role:"Owner",passcode:"1234"}],
+    customers:[], messageLogs:[], products:[], variants:[], stockMovements:[],
+    suppliers:[], purchases:[], orders:[], payments:[], shipments:[],
+    campaigns:[], income:[], expenses:[]
+  };
+}
+let DB = load();
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.version===1) return d; } }catch(e){}
+  return defaultState();
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+function nid(kind){ return DB.seq[kind]++; }
+
+/* =====================================================================
+   BUSINESS LOGIC — mirrors the Flutter repository
+===================================================================== */
+const byId = (arr,id) => arr.find(x=>x.id===int(id));
+const customerById = id => byId(DB.customers,id);
+const productById  = id => byId(DB.products,id);
+const supplierById = id => byId(DB.suppliers,id);
+const orderById    = id => byId(DB.orders,id);
+
+/* ---------- stock (Section 7) ---------- */
+const ONHAND_TYPES = ["Opening","Purchase","Sale","Returned","Damaged","Adjustment"];
+const RESERVE_TYPES = ["Reserve","Release","Cancelled Order"];
+function stockOf(productId){
+  let onHand=0, reserved=0;
+  for(const m of DB.stockMovements){
+    if(m.productId!==int(productId)) continue;
+    if(ONHAND_TYPES.includes(m.type)) onHand += m.quantity;
+    if(RESERVE_TYPES.includes(m.type)) reserved += m.quantity;
+  }
+  return {onHand, reserved, available:onHand-reserved};
+}
+function move(productId, type, quantity, reason, refType, refId, date){
+  DB.stockMovements.push({id:nid("movement"), productId:int(productId), type, quantity:int(quantity),
+    reason:reason||"", refType:refType||"", refId:refId||null, date:date||todayStr()});
+}
+function isLowStock(p){ const s=stockOf(p.id); return s.available>0 && s.available<=p.minStock; }
+function isOutOfStock(p){ return stockOf(p.id).available<=0; }
+
+/* ---------- orders ---------- */
+const orderSubtotal = o => o.items.reduce((s,i)=>s+i.quantity*i.sellingPrice,0);
+const orderCostTotal = o => o.items.reduce((s,i)=>s+i.quantity*i.purchasePrice,0);
+const orderTotal = o => orderSubtotal(o) - (o.discount||0) + (o.deliveryCharge||0);
+const orderPaid = o => DB.payments.filter(p=>p.orderId===o.id && p.direction==="in").reduce((s,p)=>s+p.amount,0);
+const orderDue = o => Math.max(0, orderTotal(o) - orderPaid(o));
+const orderCod = o => Math.max(0, orderTotal(o) - (o.advancePayment||0));
+function stockStateOf(status){
+  if(status==="New") return "none";
+  if(["Confirmed","Processing","Ready to Ship","Shipped"].includes(status)) return "reserved";
+  if(status==="Delivered") return "sold";
+  return "closed";
+}
+function addPayment(p){
+  DB.payments.push(Object.assign({id:nid("payment"), direction:"in", orderId:null, customerId:null,
+    supplierId:null, purchaseId:null, amount:0, method:"Cash", txnId:"", date:todayStr(), notes:""}, p));
+}
+/* Create order; advance payment (if any) is recorded as a payment row. */
+function createOrder(data){
+  const o = Object.assign({id:nid("order"), orderNo:"BLZ-"+String(DB.seq.orderNo++).padStart(5,"0"),
+    customerId:null, customerName:"", phone:"", address:"", items:[], discount:0, deliveryCharge:0,
+    advancePayment:0, paymentMethod:"Cash", courierName:"", trackingId:"", campaignId:null,
+    status:"New", orderDate:todayStr(), deliveryDate:"", notes:"", statusLogs:[]}, data);
+  o.statusLogs.push({from:"", to:"New", at:o.orderDate});
+  DB.orders.push(o);
+  if(o.advancePayment>0){
+    addPayment({direction:"in", orderId:o.id, customerId:o.customerId, amount:o.advancePayment,
+      method:o.paymentMethod, date:o.orderDate, notes:"Advance payment"});
+  }
+  return o;
+}
+/* Status change with the spec's stock rules. Returns error string or null. */
+function changeOrderStatus(o, newStatus, opts){
+  opts = opts||{};
+  const from = o.status;
+  if(from===newStatus) return null;
+  const fs = stockStateOf(from), ts = stockStateOf(newStatus);
+  if(fs==="closed") return "A "+from+" order cannot change status.";
+  if(fs==="sold" && newStatus!=="Returned" && newStatus!=="Exchanged")
+    return "A delivered order can only be Returned or Exchanged.";
+  if(fs==="none" && ts==="reserved"){
+    for(const it of o.items){
+      const s = stockOf(it.productId);
+      if(s.available < it.quantity)
+        return "Not enough stock for "+it.productName+". Available: "+s.available+", needed: "+it.quantity;
+    }
+    for(const it of o.items) move(it.productId,"Reserve",it.quantity,"Order "+o.orderNo+" confirmed","order",o.id);
+  }
+  if(fs==="reserved" && (newStatus==="Cancelled"||newStatus==="Returned"||newStatus==="Exchanged")){
+    const type = newStatus==="Cancelled" ? "Cancelled Order" : "Release";
+    for(const it of o.items) move(it.productId,type,-it.quantity,"Order "+o.orderNo+" "+newStatus,"order",o.id);
+  }
+  if(fs==="reserved" && ts==="sold"){
+    for(const it of o.items){
+      move(it.productId,"Sale",-it.quantity,"Order "+o.orderNo+" delivered","order",o.id);
+      move(it.productId,"Release",-it.quantity,"Reservation finalized for "+o.orderNo,"order",o.id);
+    }
+  }
+  if(fs==="sold" && ts==="closed" && opts.resellable!==false){
+    for(const it of o.items) move(it.productId,"Returned",it.quantity,"Order "+o.orderNo+" returned (resellable)","order",o.id);
+  }
+  o.status = newStatus;
+  if(newStatus==="Delivered") o.deliveryDate = todayStr();
+  o.statusLogs.push({from:from, to:newStatus, at:todayStr()});
+  return null;
+}
+function deleteOrder(o){
+  // Reverse stock effects so the ledger stays truthful.
+  const st = stockStateOf(o.status);
+  if(st==="reserved") for(const it of o.items) move(it.productId,"Release",-it.quantity,"Order "+o.orderNo+" deleted","order",o.id);
+  if(st==="sold") for(const it of o.items) move(it.productId,"Adjustment",it.quantity,"Order "+o.orderNo+" deleted (restock)","order",o.id);
+  DB.payments = DB.payments.filter(p=>p.orderId!==o.id);
+  DB.shipments = DB.shipments.filter(s=>s.orderId!==o.id);
+  DB.orders = DB.orders.filter(x=>x.id!==o.id);
+}
+
+/* ---------- purchases / suppliers ---------- */
+function createPurchase(data){
+  const p = Object.assign({id:nid("purchase"), supplierId:null, date:todayStr(), paymentMethod:"Cash",
+    paidAmount:0, notes:"", items:[]}, data);
+  DB.purchases.push(p);
+  for(const it of p.items) move(it.productId,"Purchase",it.quantity,"Purchase #"+p.id,"purchase",p.id,p.date);
+  return p;
+}
+const purchaseTotal = p => p.items.reduce((s,i)=>s+i.quantity*i.price,0);
+function supplierTotals(supId){
+  const total = DB.purchases.filter(p=>p.supplierId===int(supId)).reduce((s,p)=>s+purchaseTotal(p),0);
+  const paidFromPurchases = DB.purchases.filter(p=>p.supplierId===int(supId)).reduce((s,p)=>s+(p.paidAmount||0),0);
+  const paidExtra = DB.payments.filter(p=>p.supplierId===int(supId)&&p.direction==="out").reduce((s,p)=>s+p.amount,0);
+  return {total, paid:paidFromPurchases+paidExtra, due:Math.max(0,total-paidFromPurchases-paidExtra)};
+}
+function customerTotals(custId){
+  const os = DB.orders.filter(o=>o.customerId===int(custId) && !["Cancelled","Returned"].includes(o.status));
+  const total = os.reduce((s,o)=>s+orderTotal(o),0);
+  const paid = os.reduce((s,o)=>s+orderPaid(o),0);
+  return {total, paid, due:Math.max(0,total-paid), orders:os.length,
+    allPaid: DB.orders.filter(o=>o.customerId===int(custId)).reduce((s,o)=>s+orderPaid(o),0)};
+}
+
+/* ---------- campaigns (Section 10 formulas) ---------- */
+function campaignMetrics(c){
+  const m = {
+    cpm: c.totalMessages>0 ? c.adSpend/c.totalMessages : 0,
+    cpo: c.confirmedOrders>0 ? c.adSpend/c.confirmedOrders : 0,
+    cpdo: c.deliveredOrders>0 ? c.adSpend/c.deliveredOrders : 0,
+    roas: c.adSpend>0 ? c.attributedRevenue/c.adSpend : 0
+  };
+  let estCost = 0; const p = c.productId ? productById(c.productId) : null;
+  if(p && p.sellingPrice>0) estCost = c.attributedRevenue * (p.purchasePrice/p.sellingPrice);
+  m.estProductCost = estCost;
+  m.profit = c.attributedRevenue - estCost - c.adSpend;
+  return m;
+}
+
+/* ---------- P&L (Section 15 rules) ---------- */
+const ACTIVE_SALES_STATUSES = o => !["Cancelled","Returned","Exchanged"].includes(o.status);
+function profitLoss(r){
+  const os = DB.orders.filter(o=>ACTIVE_SALES_STATUSES(o) && inRange(o.orderDate,r));
+  const netSales = os.reduce((s,o)=>s+orderTotal(o),0);
+  const cogs = os.reduce((s,o)=>s+orderCostTotal(o),0);
+  const adSpend = DB.expenses.filter(e=>e.category==="Facebook Boosting" && inRange(e.date,r)).reduce((s,e)=>s+e.amount,0);
+  const otherExpenses = DB.expenses.filter(e=>e.category!=="Facebook Boosting" && e.category!=="Product Purchase" && inRange(e.date,r)).reduce((s,e)=>s+e.amount,0);
+  const totalExpenses = DB.expenses.filter(e=>inRange(e.date,r)).reduce((s,e)=>s+e.amount,0);
+  const cashIn = DB.payments.filter(p=>p.direction==="in" && inRange(p.date,r)).reduce((s,p)=>s+p.amount,0);
+  const otherIncome = DB.income.filter(i=>inRange(i.date,r)).reduce((s,i)=>s+i.amount,0);
+  return {netSales, cogs, adSpend, otherExpenses, totalExpenses,
+    cashCollection:cashIn+otherIncome, netProfit:netSales-cogs-adSpend-otherExpenses, ordersCount:os.length};
+}
+
+/* ---------- date ranges ---------- */
+function rangeFor(key, custom){
+  const now = new Date(); const end = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let start = new Date(end);
+  if(key==="today"){ /* start=end */ }
+  else if(key==="yesterday"){ start=addDays(end,-1); return {start:dstr(start), end:dstr(start)}; }
+  else if(key==="7days"){ start=addDays(end,-6); }
+  else if(key==="month"){ start=new Date(end.getFullYear(),end.getMonth(),1); }
+  else if(key==="lastmonth"){ const s=new Date(end.getFullYear(),end.getMonth()-1,1); const e=new Date(end.getFullYear(),end.getMonth(),0); return {start:dstr(s),end:dstr(e)}; }
+  else if(key==="year"){ start=new Date(end.getFullYear(),0,1); }
+  else if(key==="custom" && custom){ return custom; }
+  return {start:dstr(start), end:dstr(end)};
+}
+const RANGE_KEYS = [["today","Today"],["yesterday","Yesterday"],["7days","Last 7 Days"],["month","This Month"],["lastmonth","Last Month"],["year","This Year"],["custom","Custom"]];
+
+/* ---------- dashboard stats ---------- */
+function dashboardStats(r){
+  const pnl = profitLoss(r);
+  const inR = DB.orders.filter(o=>inRange(o.orderDate,r));
+  const byStatus = {}; ORDER_STATUSES.forEach(s=>byStatus[s]=0);
+  inR.forEach(o=>{ byStatus[o.status]=(byStatus[o.status]||0)+1; });
+  const today = todayStr();
+  const todayOrders = DB.orders.filter(o=>o.orderDate===today);
+  const todayPnl = profitLoss({start:today,end:today});
+  const todaySales = DB.orders.filter(o=>o.orderDate===today && ACTIVE_SALES_STATUSES(o)).reduce((s,o)=>s+orderTotal(o),0);
+  const bars = [];
+  for(let i=6;i>=0;i--){
+    const d = addDays(new Date(),-i); const ds = dstr(d);
+    const v = DB.orders.filter(o=>o.orderDate===ds && ACTIVE_SALES_STATUSES(o)).reduce((s,o)=>s+orderTotal(o),0);
+    bars.push({label:d.toLocaleDateString("en-US",{weekday:"short"}), value:v, date:ds});
+  }
+  let availStock=0, lowCount=0;
+  DB.products.filter(p=>p.status==="Active").forEach(p=>{ const s=stockOf(p.id); availStock+=Math.max(0,s.available); if(s.available>0 && s.available<=p.minStock) lowCount++; });
+  const custDue = DB.customers.reduce((s,c)=>s+customerTotals(c.id).due,0);
+  const supDue = DB.suppliers.reduce((s,sp)=>s+supplierTotals(sp.id).due,0);
+  const courierPending = DB.shipments.reduce((s,sh)=>s+Math.max(0,(sh.codAmount||0)-(sh.courierPayment||0)),0);
+  const newCust = DB.customers.filter(c=>inRange(c.firstContact||c.createdAt||"",r)).length;
+  return {pnl, byStatus, totalOrdersInRange:inR.length, todayOrders:todayOrders.length,
+    todayProfit:todayPnl.netProfit, todaySales, bars,
+    pendingOrders: DB.orders.filter(o=>o.status==="New").length,
+    productsCount: DB.products.length, availStock, lowCount, custDue, supDue, courierPending,
+    customersCount: DB.customers.length, newCust,
+    fbAdsSpend: DB.expenses.filter(e=>e.category==="Facebook Boosting" && inRange(e.date,r)).reduce((s,e)=>s+e.amount,0)};
+}
+
+/* =====================================================================
+   SEED DATA — same demo dataset as the Flutter app (removable).
+   Demo products: SKU "DEMO-"; demo customers: phone "01700000…".
+===================================================================== */
+function seedData(){
+  if(DB.settings.seedLoaded) return;
+  const now = new Date();
+  const d = n => dstr(addDays(now,n));
+
+  const s1 = {id:nid("supplier"), name:"Dhaka Baby Wholesale", contact:"01812345678", company:"Dhaka Baby Wholesale Ltd.", address:"Chawkbazar, Dhaka", notes:"Main supplier for clothing & feeding items"};
+  const s2 = {id:nid("supplier"), name:"Chattogram Toys Import", contact:"01987654321", company:"CT Toys", address:"GEC Circle, Chattogram", notes:"Toys importer"};
+  DB.suppliers.push(s1,s2);
+
+  function product(name, sku, category, cost, price, stock, supplierId, description){
+    const p = {id:nid("product"), name, sku, barcode:"", category, brand:"", purchasePrice:cost,
+      sellingPrice:price, wholesalePrice:Math.round(price*0.85), minStock:5, supplierId:supplierId||null,
+      description:description||"", status:"Active", createdAt:d(-6)};
+    DB.products.push(p);
+    if(stock>0) move(p.id,"Opening",stock,"Opening stock","product",p.id,d(-6));
+    return p;
+  }
+  const p1 = product("Baby Cotton Frock (0–6 months)","DEMO-BC-001","Baby Clothing",220,450,40,s1.id,"Soft cotton frock for newborn girls.");
+  const p2 = product("Baby Feeding Bottle 250ml (Anti-Colic)","DEMO-BF-001","Baby Feeding Products",180,350,60,s1.id,"BPA-free anti-colic feeding bottle.");
+  const p3 = product("Musical Baby Rattle Toy Set","DEMO-BT-001","Baby Toys",150,320,25,s2.id,"Set of 5 colorful musical rattles.");
+  const p4 = product("Baby Diaper Pant — Medium (24 pcs)","DEMO-BCare-001","Baby Care Products",420,650,3,s1.id,"Super absorbent pant-style diapers.");
+  const p5 = product("Baby Cotton Cap & Mittens Set","DEMO-BA-001","Baby Accessories",90,200,80,s1.id,"Newborn cap with mittens, assorted colors.");
+  DB.variants.push(
+    {id:nid("variant"), productId:p1.id, size:"0–3M", color:"Pink", weight:"", model:"", packageType:"", sku:"DEMO-BC-001-P"},
+    {id:nid("variant"), productId:p1.id, size:"3–6M", color:"Yellow", weight:"", model:"", packageType:"", sku:"DEMO-BC-001-Y"}
+  );
+
+  createPurchase({supplierId:s1.id, date:d(-2), paymentMethod:"bKash", paidAmount:5000, notes:"Sample purchase",
+    items:[{productId:p4.id, productName:p4.name, quantity:20, price:420},
+           {productId:p2.id, productName:p2.name, quantity:10, price:180}]});
+
+  function customer(name, phone, district, category, interest){
+    const c = {id:nid("customer"), name, phone, altPhone:"", fbLink:"", messengerLink:"", instagramLink:"",
+      district, upazila:"", address:district+", Bangladesh", category, productInterest:interest||"",
+      firstContact:d(-5), lastContact:d(-1), notes:"", followUp:"", createdAt:d(-5)};
+    DB.customers.push(c); return c;
+  }
+  const c1 = customer("Fatema Begum","01700000001","Dhaka","Regular Customer","Baby Clothing");
+  const c2 = customer("Sharmin Akter","01700000002","Chattogram","Interested","Feeding Bottle");
+  const c3 = customer("Nasrin Sultana","01700000003","Sylhet","VIP Customer","Diapers");
+  const c4 = customer("Rumana Islam","01700000004","Khulna","Follow-up Needed","Baby Toys");
+
+  DB.messageLogs.push({id:nid("message"), customerId:c2.id, customerName:c2.name, fbProfile:"", messengerLink:"",
+    productInquiry:"Feeding Bottle 250ml — price?", date:d(0), status:"Interested", interestLevel:"High",
+    conversionStatus:"Not Converted", followUp:d(1), notes:"Asked for home delivery in Chattogram"});
+
+  const camp = {id:nid("campaign"), name:"Eid Baby Frock Boost", productId:p1.id, productName:p1.name,
+    objective:"Messages", startDate:d(-6), endDate:d(1), budget:3000, adSpend:1850, totalMessages:142,
+    interestedCustomers:58, confirmedOrders:21, deliveredOrders:17, cancelledOrders:2, returnedOrders:1,
+    attributedRevenue:9450, notes:"Sample campaign (manual entry)"};
+  DB.campaigns.push(camp);
+
+  const item = (p,q)=>({productId:p.id, productName:p.name, sku:p.sku, quantity:q, purchasePrice:p.purchasePrice, sellingPrice:p.sellingPrice, variantId:null});
+
+  // Order 1 — delivered, COD fully collected
+  const o1 = createOrder({customerId:c1.id, customerName:c1.name, phone:c1.phone, address:c1.address,
+    items:[item(p1,2), item(p5,1)], deliveryCharge:60, advancePayment:200, paymentMethod:"bKash",
+    courierName:"Steadfast", campaignId:camp.id, orderDate:d(-3)});
+  changeOrderStatus(o1,"Confirmed"); changeOrderStatus(o1,"Shipped"); changeOrderStatus(o1,"Delivered");
+  addPayment({direction:"in", orderId:o1.id, customerId:c1.id, amount:orderDue(o1), method:"Cash", date:d(-1), notes:"COD collected by courier"});
+  DB.shipments.push({id:nid("shipment"), orderId:o1.id, courierName:"Steadfast", trackingId:"STF-DEMO-1001",
+    parcelDate:d(-2), deliveryCharge:60, codAmount:orderCod(o1), courierPayment:orderCod(o1), status:"Delivered",
+    returnStatus:"", deliveryDate:d(-1), notes:""});
+
+  // Order 2 — confirmed, partially paid (customer due)
+  const o2 = createOrder({customerId:c3.id, customerName:c3.name, phone:c3.phone, address:c3.address,
+    items:[item(p4,3)], deliveryCharge:80, advancePayment:500, paymentMethod:"Nagad", courierName:"Pathao", orderDate:d(-1)});
+  changeOrderStatus(o2,"Confirmed");
+
+  // Order 3 — still New (pending)
+  createOrder({customerId:c2.id, customerName:c2.name, phone:c2.phone, address:c2.address,
+    items:[item(p2,1)], deliveryCharge:70, orderDate:d(0)});
+
+  // Order 4 — delivered (Rumana, rattle set)
+  const o4 = createOrder({customerId:c4.id, customerName:c4.name, phone:c4.phone, address:c4.address,
+    items:[item(p3,2)], deliveryCharge:60, advancePayment:0, paymentMethod:"Cash", courierName:"RedX", orderDate:d(-4)});
+  changeOrderStatus(o4,"Confirmed"); changeOrderStatus(o4,"Shipped"); changeOrderStatus(o4,"Delivered");
+  addPayment({direction:"in", orderId:o4.id, customerId:c4.id, amount:orderDue(o4), method:"Cash", date:d(-2), notes:"COD collected by courier"});
+  DB.shipments.push({id:nid("shipment"), orderId:o4.id, courierName:"RedX", trackingId:"RDX-DEMO-2002",
+    parcelDate:d(-3), deliveryCharge:60, codAmount:orderCod(o4), courierPayment:orderCod(o4), status:"Delivered",
+    returnStatus:"", deliveryDate:d(-2), notes:""});
+
+  // Order 5 — shipped, COD pending with courier
+  const o5 = createOrder({customerId:c1.id, customerName:c1.name, phone:c1.phone, address:c1.address,
+    items:[item(p2,2)], deliveryCharge:70, advancePayment:100, paymentMethod:"bKash", courierName:"Steadfast", orderDate:d(-2)});
+  changeOrderStatus(o5,"Confirmed"); changeOrderStatus(o5,"Shipped");
+  DB.shipments.push({id:nid("shipment"), orderId:o5.id, courierName:"Steadfast", trackingId:"STF-DEMO-1005",
+    parcelDate:d(-1), deliveryCharge:70, codAmount:orderCod(o5), courierPayment:0, status:"In Transit",
+    returnStatus:"", deliveryDate:"", notes:""});
+
+  // Order 6 — delivered (Nasrin, frock) — third delivered order
+  const o6 = createOrder({customerId:c3.id, customerName:c3.name, phone:c3.phone, address:c3.address,
+    items:[item(p1,1), item(p3,1)], deliveryCharge:60, advancePayment:300, paymentMethod:"bKash", courierName:"Pathao", orderDate:d(-5)});
+  changeOrderStatus(o6,"Confirmed"); changeOrderStatus(o6,"Shipped"); changeOrderStatus(o6,"Delivered");
+  addPayment({direction:"in", orderId:o6.id, customerId:c3.id, amount:orderDue(o6), method:"Cash", date:d(-3), notes:"COD collected by courier"});
+  DB.shipments.push({id:nid("shipment"), orderId:o6.id, courierName:"Pathao", trackingId:"PTH-DEMO-3006",
+    parcelDate:d(-4), deliveryCharge:60, codAmount:orderCod(o6), courierPayment:orderCod(o6), status:"Delivered",
+    returnStatus:"", deliveryDate:d(-3), notes:""});
+
+  // Order 7 — confirmed then cancelled (reservation released)
+  const o7 = createOrder({customerId:c2.id, customerName:c2.name, phone:c2.phone, address:c2.address,
+    items:[item(p5,2)], deliveryCharge:60, orderDate:d(-2)});
+  changeOrderStatus(o7,"Confirmed"); changeOrderStatus(o7,"Cancelled");
+
+  // Order 8 — delivered then returned (resellable → restocked)
+  const o8 = createOrder({customerId:c4.id, customerName:c4.name, phone:c4.phone, address:c4.address,
+    items:[item(p5,1)], deliveryCharge:60, advancePayment:0, paymentMethod:"Cash", courierName:"Sundarban", orderDate:d(-6)});
+  changeOrderStatus(o8,"Confirmed"); changeOrderStatus(o8,"Shipped"); changeOrderStatus(o8,"Delivered");
+  changeOrderStatus(o8,"Returned",{resellable:true});
+
+  DB.income.push({id:nid("income"), category:"Other Income", amount:300, date:d(-1), paymentMethod:"Cash", orderId:null, customerName:"", notes:"Sample: old stock clearance"});
+  DB.expenses.push(
+    {id:nid("expense"), category:"Facebook Boosting", amount:1850, date:d(-2), paymentMethod:"bKash", description:"Eid Baby Frock Boost spend", campaignId:camp.id, orderId:null, notes:""},
+    {id:nid("expense"), category:"Packaging Cost", amount:450, date:d(-1), paymentMethod:"Cash", description:"Poly bags & tape", campaignId:null, orderId:null, notes:""},
+    {id:nid("expense"), category:"Courier Expense", amount:180, date:d(-1), paymentMethod:"Cash", description:"Courier charges this week", campaignId:null, orderId:null, notes:""}
+  );
+  DB.settings.seedLoaded = true;
+  save();
+}
+function removeSeed(){
+  const demoCustIds = DB.customers.filter(c=>String(c.phone).startsWith("01700000")).map(c=>c.id);
+  const demoProdIds = DB.products.filter(p=>String(p.sku).startsWith("DEMO-")).map(p=>p.id);
+  const demoSupNames = ["Dhaka Baby Wholesale","Chattogram Toys Import"];
+  const demoSupIds = DB.suppliers.filter(s=>demoSupNames.includes(s.name)).map(s=>s.id);
+  const demoOrderIds = DB.orders.filter(o=>demoCustIds.includes(o.customerId)).map(o=>o.id);
+  DB.payments = DB.payments.filter(p=>!demoOrderIds.includes(p.orderId) && !demoSupIds.includes(p.supplierId) && !demoCustIds.includes(p.customerId));
+  DB.shipments = DB.shipments.filter(s=>!demoOrderIds.includes(s.orderId));
+  DB.orders = DB.orders.filter(o=>!demoOrderIds.includes(o.id));
+  DB.messageLogs = DB.messageLogs.filter(m=>!demoCustIds.includes(m.customerId));
+  DB.customers = DB.customers.filter(c=>!demoCustIds.includes(c.id));
+  DB.variants = DB.variants.filter(v=>!demoProdIds.includes(v.productId));
+  DB.stockMovements = DB.stockMovements.filter(m=>!demoProdIds.includes(m.productId));
+  DB.purchases = DB.purchases.filter(p=>!demoSupIds.includes(p.supplierId));
+  DB.products = DB.products.filter(p=>!demoProdIds.includes(p.id));
+  DB.suppliers = DB.suppliers.filter(s=>!demoSupIds.includes(s.id));
+  DB.campaigns = DB.campaigns.filter(c=>c.name!=="Eid Baby Frock Boost");
+  DB.income = DB.income.filter(i=>!String(i.notes).startsWith("Sample:"));
+  DB.expenses = DB.expenses.filter(e=>!["Eid Baby Frock Boost spend","Poly bags & tape","Courier charges this week"].includes(e.description));
+  DB.settings.seedLoaded = false;
+  save();
+}
+
+/* =====================================================================
+   UI FRAMEWORK
+===================================================================== */
+function ic(path, size){
+  return '<svg width="'+(size||20)+'" height="'+(size||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+}
+const IC = {
+  grid:"M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
+  users:"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  doc:"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8",
+  box:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12",
+  chat:"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z",
+  layers:"M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+  factory:"M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM17 18h1M12 18h1M7 18h1",
+  cart:"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0",
+  rocket:"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5",
+  truck:"M1 3h15v13H1zM16 8h4l3 3v5h-7V8zM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  down:"M12 3v12M6 11l6 6 6-6M4 21h16",
+  up:"M12 15V3M6 7l6-6 6 6M4 21h16",
+  scale:"M12 3v18M5 7l7-4 7 4M3 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM17 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM8 21h8",
+  chart:"M3 3v18h18M8 17V9M13 17V5M18 17v-7",
+  gear:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
+  plus:"M12 5v14M5 12h14",
+  search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35",
+  home:"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10",
+  dots:"M5 12h.01M12 12h.01M19 12h.01",
+  print:"M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z",
+  phone:"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z",
+  out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
+};
+const NAV = [
+  {id:"dashboard", icon:"grid"},
+  {id:"customers", icon:"users"},
+  {id:"orders", icon:"doc"},
+  {id:"products", icon:"box"},
+  {sec:"operations"},
+  {id:"messages", icon:"chat"},
+  {id:"inventory", icon:"layers"},
+  {id:"suppliers", icon:"factory"},
+  {id:"purchases", icon:"cart"},
+  {id:"boosting", icon:"rocket"},
+  {id:"couriers", icon:"truck"},
+  {sec:"finance"},
+  {id:"income", icon:"down"},
+  {id:"expenses", icon:"up"},
+  {id:"dues", icon:"scale"},
+  {id:"reports", icon:"chart"},
+  {id:"settings", icon:"gear"}
+];
+let currentView = "dashboard";
+let viewParam = null;
+
+function renderNav(){
+  $("#sidebar").innerHTML =
+    '<div class="brand"><div class="logo-tile">B</div><div><b>'+esc(DB.settings.businessName)+'</b><span>Business Manager</span></div></div>' +
+    NAV.map(n=>{
+      if(n.sec) return '<div class="nav-sec">'+esc(t(n.sec))+'</div>';
+      return '<button class="nav-item'+(currentView===n.id?" active":"")+'" data-nav="'+n.id+'">'+ic(IC[n.icon],19)+esc(t(n.id))+'</button>';
+    }).join("") +
+    '<button class="nav-item" id="logoutBtn" style="margin-top:16px">'+ic(IC.out,19)+esc(t("logout"))+'</button>';
+  $("#tabbar").innerHTML =
+    [["dashboard","home"],["customers","users"],["orders","doc"],["products","box"]].map(([id,icn])=>
+      '<button data-nav="'+id+'" class="'+(currentView===id?"active":"")+'">'+ic(IC[icn],21)+esc(t(id==="dashboard"?"home":id))+'</button>').join("") +
+    '<button data-nav="__more">'+ic(IC.dots,21)+esc(t("more"))+'</button>';
+  document.querySelectorAll("[data-nav]").forEach(b=>b.addEventListener("click",()=>{
+    const id=b.getAttribute("data-nav");
+    if(id==="__more"){ openMoreMenu(); return; }
+    go(id);
+  }));
+  const lo=$("#logoutBtn"); if(lo) lo.addEventListener("click",()=>{ sessionStorage.removeItem("bilizza_session"); location.reload(); });
+}
+function openMoreMenu(){
+  openModal('<h3>'+esc(t("more"))+'</h3><div class="msub">Bilizza Business Manager</div>' +
+    NAV.filter(n=>n.id).map(n=>'<button class="nav-item" style="color:var(--ink)" data-mnav="'+n.id+'">'+ic(IC[n.icon],19)+esc(t(n.id))+'</button>').join("") +
+    '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Close</button></div>');
+  document.querySelectorAll("[data-mnav]").forEach(b=>b.addEventListener("click",()=>{ closeModal(); go(b.getAttribute("data-mnav")); }));
+}
+function go(view, param){
+  currentView = view; viewParam = param||null;
+  renderNav();
+  const fn = VIEWS[view] || VIEWS.dashboard;
+  $("#view").innerHTML = fn(viewParam);
+  const after = AFTER[view]; if(after) after(viewParam);
+  window.scrollTo(0,0);
+}
+function rerender(){ go(currentView, viewParam); }
+
+/* ---------- modal & forms ---------- */
+function openModal(html, wide){
+  const box=$("#modalBox"); box.className="modal"+(wide?" wide":""); box.innerHTML=html;
+  $("#overlay").classList.add("on");
+}
+function closeModal(){ $("#overlay").classList.remove("on"); $("#modalBox").innerHTML=""; }
+$("#overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
+function confirmDlg(title, msg, onYes){
+  openModal('<h3>'+esc(title)+'</h3><p class="msub">'+esc(msg)+'</p><div class="modal-actions">'+
+    '<button class="btn gray" onclick="closeModal()">Cancel</button>'+
+    '<button class="btn danger" id="cfYes">Yes, delete</button></div>');
+  $("#cfYes").addEventListener("click",()=>{ closeModal(); onYes(); });
+}
+const F = {
+  text:(name,label,val,opts)=>fld(name,label,'<input type="text" name="'+name+'" value="'+esc(val==null?"":val)+'" '+(opts&&opts.ph?'placeholder="'+esc(opts.ph)+'"':"")+(opts&&opts.req?" required":"")+'>',opts),
+  num:(name,label,val,opts)=>fld(name,label,'<input type="number" step="any" name="'+name+'" value="'+(val==null||val===""?"":val)+'" '+(opts&&opts.req?"required":"")+'>',opts),
+  date:(name,label,val,opts)=>fld(name,label,'<input type="date" name="'+name+'" value="'+esc(val||"")+'" '+(opts&&opts.req?"required":"")+'>',opts),
+  area:(name,label,val,opts)=>fld(name,label,'<textarea name="'+name+'" rows="2">'+esc(val==null?"":val)+'</textarea>',opts),
+  sel:(name,label,options,val,opts)=>{
+    const html='<select name="'+name+'">'+options.map(o=>{
+      const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
+      return '<option value="'+esc(v)+'"'+(String(v)===String(val)?" selected":"")+'>'+esc(l)+'</option>';
+    }).join("")+'</select>';
+    return fld(name,label,html,opts);
+  }
+};
+function fld(name,label,input,opts){
+  return '<div class="field'+(opts&&opts.full?" full":"")+'"><label>'+esc(label)+'</label>'+input+'<div class="err" id="err-'+name+'"></div></div>';
+}
+function formModal(title, sub, fieldsHtml, onSubmit, submitLabel){
+  openModal('<h3>'+esc(title)+'</h3>'+(sub?'<p class="msub">'+esc(sub)+'</p>':"")+
+    '<form id="mForm"><div class="f-grid">'+fieldsHtml+'</div>'+
+    '<div class="modal-actions"><button type="button" class="btn gray" onclick="closeModal()">Cancel</button>'+
+    '<button type="submit" class="btn">'+esc(submitLabel||"Save")+'</button></div></form>', true);
+  $("#mForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target); const data={};
+    fd.forEach((v,k)=>{ data[k]=typeof v==="string"?v.trim():v; });
+    const ok = onSubmit(data, e.target);
+    if(ok!==false){ closeModal(); save(); toast(t("saved")); rerender(); }
+  });
+}
+function fieldError(name,msg){
+  const e=$("#err-"+name); if(e){ e.textContent=msg; e.style.display="block"; }
+  const inp=document.querySelector('[name="'+name+'"]'); if(inp) inp.style.borderColor="var(--danger)";
+  return false;
+}
+function pageHead(title, btnHtml){
+  return '<div class="page-head"><h2>'+esc(title)+'</h2><div>'+(btnHtml||"")+'</div></div>';
+}
+function searchBar(id, ph, extra){
+  return '<div class="searchbar"><input type="search" id="'+id+'" placeholder="'+esc(ph)+'">'+(extra||"")+'</div>';
+}
+function emptyState(big, small){
+  return '<div class="empty"><div class="big">'+esc(big)+'</div><div>'+esc(small||"")+'</div></div>';
+}
+function statusChip(s){ return '<span class="chip" style="background:'+(STATUS_COLORS[s]||"#9AA5B1")+'22;color:'+(STATUS_COLORS[s]||"#54687A")+'">'+esc(s)+'</span>'; }
+
+/* =====================================================================
+   DASHBOARD
+===================================================================== */
+let dashRangeKey = "month", dashCustom = null;
+function donutSVG(byStatus){
+  const entries = ORDER_STATUSES.map(s=>[s,byStatus[s]||0]).filter(([,v])=>v>0);
+  const total = entries.reduce((s,[,v])=>s+v,0);
+  const R=52, C=2*Math.PI*R; let off=0, segs="";
+  if(total===0) segs='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="#E3EEF5" stroke-width="17"/>';
+  for(const [s,v] of entries){
+    const frac=v/total;
+    segs+='<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+STATUS_COLORS[s]+'" stroke-width="17" stroke-dasharray="'+(frac*C-2.5)+' '+C+'" stroke-dashoffset="'+(-off*C)+'" transform="rotate(-90 70 70)"/>';
+    off+=frac;
+  }
+  return '<svg width="140" height="140" viewBox="0 0 140 140">'+segs+
+    '<text x="70" y="66" text-anchor="middle" font-size="26" font-weight="800" fill="#1C2B36">'+total+'</text>'+
+    '<text x="70" y="86" text-anchor="middle" font-size="12" fill="#6B7F8D">orders</text></svg>';
+}
+var VIEWS = {}; var AFTER = {};
+VIEWS.dashboard = function(){
+  const r = rangeFor(dashRangeKey, dashCustom);
+  const s = dashboardStats(r);
+  const maxBar = Math.max(1, ...s.bars.map(b=>b.value));
+  const tiles = [
+    ["Net Sales", fmt(s.pnl.netSales), "t-green"],["Net Profit", fmt(s.pnl.netProfit), "t-lav"],
+    ["Cash Collected", fmt(s.pnl.cashCollection), "t-blue"],["FB Ads Spend", fmt(s.fbAdsSpend), "t-cream"],
+    ["Total Orders", s.totalOrdersInRange, "t-blue"],["Delivered", s.byStatus["Delivered"]||0, "t-green"],
+    ["Cancelled", s.byStatus["Cancelled"]||0, "t-pink"],["Returned", s.byStatus["Returned"]||0, "t-gray"],
+    ["Customers", s.customersCount, "t-lav"],["New Customers", s.newCust, "t-teal"],
+    ["Available Stock", s.availStock, "t-blue"],["Low Stock", s.lowCount, "t-pink"],
+    ["Expenses", fmt(s.pnl.totalExpenses), "t-peach"],["Customer Due", fmt(s.custDue), "t-cream"],
+    ["Supplier Due", fmt(s.supDue), "t-pink"],["Courier Pending", fmt(s.courierPending), "t-lav"]
+  ];
+  return ''+
+  '<div class="welcome-row"><div><h1>'+esc(t("welcome"))+' <span class="bl">'+esc(DB.settings.businessName)+'</span></h1>'+
+    '<div class="hi">'+esc(t("hi"))+' '+esc(DB.settings.adminName)+' — '+r.start+' → '+r.end+'</div></div>'+
+    '<div class="welcome-actions"><div class="lang-toggle"><button id="langEn" class="'+(LANG==="en"?"active":"")+'">EN</button><button id="langBn" class="'+(LANG==="bn"?"active":"")+'">বাংলা</button></div>'+
+    '<button class="btn" id="dashNewOrder">'+esc(t("newOrder"))+'</button></div></div>'+
+  '<div class="pills" style="margin-bottom:18px">'+RANGE_KEYS.map(([k,l])=>'<button class="pill'+(dashRangeKey===k?" active":"")+'" data-range="'+k+'">'+l+'</button>').join("")+
+    (dashRangeKey==="custom"?'<span style="align-self:center;font-size:13px"><input type="date" id="cFrom" value="'+r.start+'"> → <input type="date" id="cTo" value="'+r.end+'"> <button class="btn small" id="cApply">Apply</button></span>':"")+'</div>'+
+  '<div class="dash-top">'+
+    '<div class="card"><h3>Today\'s Sales</h3><div class="sub">Delivered net sales today · last 7 days below (all active orders)</div>'+
+      '<div class="sales-big">'+fmt(s.todaySales)+'</div>'+
+      '<div class="mini-grid">'+
+        '<div class="mini t-green"><div class="lbl">Today\'s Orders</div><div class="val">'+s.todayOrders+'</div></div>'+
+        '<div class="mini t-lav"><div class="lbl">Today\'s Profit</div><div class="val">'+fmt(s.todayProfit)+'</div></div>'+
+        '<div class="mini t-cream"><div class="lbl">Pending Orders</div><div class="val">'+s.pendingOrders+'</div></div>'+
+        '<div class="mini t-blue"><div class="lbl">Products</div><div class="val">'+s.productsCount+'</div></div>'+
+      '</div>'+
+      '<div class="bars">'+s.bars.map((b,i)=>'<div class="bar-col"><div class="bar'+(i===6?" today":"")+'" style="height:'+Math.max(3,Math.round(b.value/maxBar*88))+'px" title="'+esc(b.date)+': '+fmt(b.value)+'"></div><div class="bar-lbl">'+b.label.slice(0,3)+'</div></div>').join("")+'</div>'+
+    '</div>'+
+    '<div class="card"><h3>Order Status</h3><div class="sub">Orders in selected period</div><div class="donut-wrap">'+donutSVG(s.byStatus)+
+      '<div class="legend">'+ORDER_STATUSES.filter(x=>(s.byStatus[x]||0)>0).map(x=>'<div><span class="dot" style="background:'+STATUS_COLORS[x]+'"></span>'+esc(x)+'<b>'+s.byStatus[x]+'</b></div>').join("")+'</div></div></div>'+
+  '</div>'+
+  '<div class="stat-grid">'+tiles.map(([l,v,c])=>'<div class="stat-tile '+c+'"><div class="lbl">'+l+'</div><div class="val">'+v+'</div></div>').join("")+'</div>';
+};
+AFTER.dashboard = function(){
+  document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{ dashRangeKey=b.getAttribute("data-range"); rerender(); }));
+  const ap=$("#cApply"); if(ap) ap.addEventListener("click",()=>{ dashCustom={start:$("#cFrom").value||todayStr(), end:$("#cTo").value||todayStr()}; rerender(); });
+  $("#dashNewOrder").addEventListener("click",()=>{ go("orders"); setTimeout(()=>openOrderForm(),30); });
+  const le=$("#langEn"), lb=$("#langBn");
+  if(le) le.addEventListener("click",()=>setLang("en"));
+  if(lb) lb.addEventListener("click",()=>setLang("bn"));
+};
+function setLang(l){ LANG=l; DB.settings.language=l; save(); document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent=t(el.getAttribute("data-i18n")); }); rerender(); }
+
+/* =====================================================================
+   CUSTOMERS
+===================================================================== */
+let custQuery="", custDistrict="", custCategory="";
+VIEWS.customers = function(){
+  let list = DB.customers.slice().sort((a,b)=>b.id-a.id);
+  if(custQuery) list=list.filter(c=>(c.name+" "+c.phone+" "+(c.district||"")).toLowerCase().includes(custQuery.toLowerCase()));
+  if(custDistrict) list=list.filter(c=>c.district===custDistrict);
+  if(custCategory) list=list.filter(c=>c.category===custCategory);
+  const rows = list.map(c=>{
+    const tt = customerTotals(c.id);
+    return '<tr><td><div class="prod-cell"><div class="p-tile" style="background:'+tileColor(c.id)+'">'+esc(initials(c.name))+'</div><div><div class="nm">'+esc(c.name)+'</div><div class="sm">'+esc(c.category)+'</div></div></div></td>'+
+    '<td>'+esc(c.phone)+'<div class="sm" style="color:var(--muted);font-size:12.5px">'+esc(c.district||"")+'</div></td>'+
+    '<td>'+tt.orders+'</td><td>'+fmt(tt.total)+'</td><td>'+(tt.due>0?'<b style="color:var(--danger)">'+fmt(tt.due)+'</b>':fmt(0))+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn small gray" data-cview="'+c.id+'">View</button> <button class="btn small ghost" data-cedit="'+c.id+'">Edit</button> <button class="btn small danger" data-cdel="'+c.id+'">Delete</button></td></tr>';
+  }).join("");
+  return pageHead(t("customers"), '<button class="btn" id="cAdd">'+ic(IC.plus,16)+' Add Customer</button>')+
+  '<div class="card">'+ searchBar("cSearch","Search name, phone, district…",
+    '<select id="cDist"><option value="">All Districts</option>'+DISTRICTS.map(d=>'<option'+(custDistrict===d?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select>'+
+    '<select id="cCat"><option value="">All Categories</option>'+DB.settings.customerCategories.map(d=>'<option'+(custCategory===d?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select>')+
+  (list.length? '<div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone / District</th><th>Orders</th><th>Total Purchase</th><th>Due</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No customers found","Add your first customer or load sample data from Settings."))+'</div>';
+};
+AFTER.customers = function(){
+  const s=$("#cSearch"); s.value=custQuery;
+  s.addEventListener("input",()=>{ custQuery=s.value; const pos=s.selectionStart; rerender(); const n=$("#cSearch"); n.focus(); n.setSelectionRange(pos,pos); });
+  $("#cDist").addEventListener("change",e=>{ custDistrict=e.target.value; rerender(); });
+  $("#cCat").addEventListener("change",e=>{ custCategory=e.target.value; rerender(); });
+  $("#cAdd").addEventListener("click",()=>openCustomerForm());
+  document.querySelectorAll("[data-cedit]").forEach(b=>b.addEventListener("click",()=>openCustomerForm(customerById(b.getAttribute("data-cedit")))));
+  document.querySelectorAll("[data-cdel]").forEach(b=>b.addEventListener("click",()=>{
+    const c=customerById(b.getAttribute("data-cdel"));
+    confirmDlg("Delete customer?", "“"+c.name+"” and their message logs will be removed. Orders are kept for accounting.", ()=>{
+      DB.messageLogs=DB.messageLogs.filter(m=>m.customerId!==c.id);
+      DB.customers=DB.customers.filter(x=>x.id!==c.id); save(); toast(t("deleted")); rerender();
+    });
+  }));
+  document.querySelectorAll("[data-cview]").forEach(b=>b.addEventListener("click",()=>openCustomerProfile(int(b.getAttribute("data-cview")))));
+};
+function openCustomerForm(c){
+  c = c || {};
+  formModal(c.id?"Edit Customer":"Add Customer","", 
+    F.text("name","Customer Name *",c.name,{req:1}) +
+    F.text("phone","Mobile Number *",c.phone,{req:1}) +
+    F.text("altPhone","Alternative Phone",c.altPhone) +
+    F.sel("category","Category",DB.settings.customerCategories,c.category||"New Customer") +
+    F.sel("district","District",["",...DISTRICTS],c.district||"") +
+    F.text("upazila","Upazila",c.upazila) +
+    F.text("productInterest","Product Interest",c.productInterest) +
+    F.date("followUp","Follow-up Date",c.followUp) +
+    F.area("address","Full Address",c.address,{full:1}) +
+    F.text("fbLink","Facebook Profile Link",c.fbLink) +
+    F.text("messengerLink","Messenger Conversation Link",c.messengerLink) +
+    F.text("instagramLink","Instagram Profile Link",c.instagramLink) +
+    F.date("firstContact","First Contact Date",c.firstContact||todayStr()) +
+    F.date("lastContact","Last Contact Date",c.lastContact||todayStr()) +
+    F.area("notes","Notes",c.notes,{full:1}),
+  data=>{
+    if(!data.name) return fieldError("name","Name is required");
+    if(!data.phone) return fieldError("phone","Phone is required");
+    const dup = DB.customers.find(x=>x.phone===data.phone && x.id!==c.id);
+    if(dup && !data.__dupOk){
+      openModal('<h3>Duplicate Customer Warning</h3><p class="msub">A customer with this phone number already exists: <b>'+esc(dup.name)+'</b> ('+esc(dup.phone)+'). Save anyway?</p>'+
+      '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Cancel</button><button class="btn" id="dupSave">Save anyway</button></div>');
+      $("#dupSave").addEventListener("click",()=>{ data.__dupOk="1"; const fake={}; /* resubmit */ 
+        const rec = Object.assign({}, c.id?customerById(c.id):{}, data); delete rec.__dupOk;
+        if(c.id){ Object.assign(customerById(c.id), rec); } else { rec.id=nid("customer"); rec.createdAt=todayStr(); DB.customers.push(rec); }
+        save(); closeModal(); toast(t("saved")); rerender(); });
+      return false;
+    }
+    if(c.id){ Object.assign(customerById(c.id), data); }
+    else { data.id=nid("customer"); data.createdAt=todayStr(); DB.customers.push(data); }
+    return true;
+  });
+}
+function openCustomerProfile(id){
+  const c = customerById(id); if(!c) return;
+  const tt = customerTotals(id);
+  const orders = DB.orders.filter(o=>o.customerId===id).sort((a,b)=>b.id-a.id);
+  const pays = DB.payments.filter(p=>p.customerId===id).sort((a,b)=>b.id-a.id);
+  openModal('<h3>'+esc(c.name)+'</h3><p class="msub">'+esc(c.category)+' · '+esc(c.phone)+(c.district?' · '+esc(c.district):"")+'</p>'+
+    '<div class="kv"><div><span>Total Orders</span><b>'+tt.orders+'</b></div><div><span>Total Purchase</span><b>'+fmt(tt.total)+'</b></div>'+
+    '<div><span>Total Paid</span><b>'+fmt(tt.allPaid)+'</b></div><div><span>Due</span><b style="color:var(--danger)">'+fmt(tt.due)+'</b></div>'+
+    '<div><span>Product Interest</span><b>'+esc(c.productInterest||"—")+'</b></div><div><span>Follow-up</span><b>'+esc(c.followUp||"—")+'</b></div>'+
+    '<div><span>Address</span><b>'+esc(c.address||"—")+'</b></div><div><span>First Contact</span><b>'+esc(c.firstContact||"—")+'</b></div></div>'+
+    (c.notes?'<p style="font-size:14px;background:#F7FCFF;border-radius:10px;padding:10px 12px">'+esc(c.notes)+'</p>':"")+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+
+      (c.phone?'<a class="btn small gray" href="tel:'+esc(c.phone)+'">'+ic(IC.phone,14)+' Call</a>':"")+
+      (c.fbLink?'<a class="btn small gray" target="_blank" rel="noopener" href="'+esc(c.fbLink)+'">Facebook</a>':"")+
+      (c.messengerLink?'<a class="btn small gray" target="_blank" rel="noopener" href="'+esc(c.messengerLink)+'">Messenger</a>':"")+
+      '<button class="btn small" id="cpPay">Add Payment</button></div>'+
+    '<h4 style="margin:12px 0 6px">Order History</h4>'+
+    (orders.length? '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Total</th><th>Due</th></tr></thead><tbody>'+
+      orders.map(o=>'<tr><td>'+esc(o.orderNo)+'</td><td>'+esc(o.orderDate)+'</td><td>'+statusChip(o.status)+'</td><td>'+fmt(orderTotal(o))+'</td><td>'+fmt(orderDue(o))+'</td></tr>').join("")+'</tbody></table></div>'
+      : '<p class="toolbar-note">No orders yet.</p>')+
+    '<h4 style="margin:14px 0 6px">Payment History</h4>'+
+    (pays.length? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Direction</th><th>Method</th><th>Amount</th><th>Notes</th></tr></thead><tbody>'+
+      pays.map(p=>'<tr><td>'+esc(p.date)+'</td><td>'+(p.direction==="in"?"Received":"Paid")+'</td><td>'+esc(p.method)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.notes||"")+'</td></tr>').join("")+'</tbody></table></div>'
+      : '<p class="toolbar-note">No payments yet.</p>')+
+    '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Close</button></div>', true);
+  $("#cpPay").addEventListener("click",()=>openPaymentForm({customerId:id}));
+}
+
+/* =====================================================================
+   MESSAGES (manual Messenger tracking)
+===================================================================== */
+let msgQuery="", msgStatus="";
+VIEWS.messages = function(){
+  let list = DB.messageLogs.slice().sort((a,b)=>b.id-a.id);
+  if(msgStatus) list=list.filter(m=>m.status===msgStatus);
+  if(msgQuery) list=list.filter(m=>(m.customerName+" "+(m.productInquiry||"")).toLowerCase().includes(msgQuery.toLowerCase()));
+  const rows = list.map(m=>'<tr><td><b>'+esc(m.customerName)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(m.date)+'</div></td>'+
+    '<td>'+esc(m.productInquiry||"")+'</td><td>'+esc(m.interestLevel||"")+'</td><td>'+statusChip(m.status)+'</td>'+
+    '<td>'+esc(m.conversionStatus||"")+'</td><td>'+esc(m.followUp||"—")+'</td>'+
+    '<td style="white-space:nowrap">'+(m.messengerLink?'<a class="btn small gray" target="_blank" rel="noopener" href="'+esc(m.messengerLink)+'">Open Messenger & Reply</a> ':"")+
+    '<button class="btn small ghost" data-medit="'+m.id+'">Edit</button> <button class="btn small" data-mconv="'+m.id+'">Convert to Order</button> <button class="btn small danger" data-mdel="'+m.id+'">Delete</button></td></tr>').join("");
+  return pageHead(t("messages"), '<button class="btn" id="mAdd">'+ic(IC.plus,16)+' Add Message</button>')+
+  '<div class="card"><p class="sub" style="margin-bottom:12px">Manual Messenger tracking (v1). Replying happens in Facebook via the conversation link — no fake API sync.</p>'+
+  searchBar("mSearch","Search customer or inquiry…", '<select id="mStatus"><option value="">All Statuses</option>'+MESSAGE_STATUSES.map(s=>'<option'+(msgStatus===s?" selected":"")+'>'+esc(s)+'</option>').join("")+'</select>')+
+  (list.length? '<div class="table-wrap"><table><thead><tr><th>Customer</th><th>Inquiry</th><th>Interest</th><th>Status</th><th>Conversion</th><th>Follow-up</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No messages tracked","Log a Messenger conversation to track follow-ups."))+'</div>';
+};
+AFTER.messages = function(){
+  const s=$("#mSearch"); s.value=msgQuery;
+  s.addEventListener("input",()=>{ msgQuery=s.value; const pos=s.selectionStart; rerender(); const n=$("#mSearch"); n.focus(); n.setSelectionRange(pos,pos); });
+  $("#mStatus").addEventListener("change",e=>{ msgStatus=e.target.value; rerender(); });
+  $("#mAdd").addEventListener("click",()=>openMessageForm());
+  document.querySelectorAll("[data-medit]").forEach(b=>b.addEventListener("click",()=>openMessageForm(byId(DB.messageLogs,b.getAttribute("data-medit")))));
+  document.querySelectorAll("[data-mdel]").forEach(b=>b.addEventListener("click",()=>{
+    confirmDlg("Delete message log?","This tracking entry will be removed.",()=>{ DB.messageLogs=DB.messageLogs.filter(x=>x.id!==int(b.getAttribute("data-mdel"))); save(); toast(t("deleted")); rerender(); });
+  }));
+  document.querySelectorAll("[data-mconv]").forEach(b=>b.addEventListener("click",()=>{
+    const m=byId(DB.messageLogs,b.getAttribute("data-mconv"));
+    m.status="Converted to Order"; m.conversionStatus="Converted"; save();
+    go("orders"); setTimeout(()=>openOrderForm(null, m.customerId),30);
+  }));
+};
+function openMessageForm(m){
+  m = m || {};
+  formModal(m.id?"Edit Message":"Add Message","Manual Messenger tracking",
+    F.sel("customerId","Customer",[["","— Select / type below —"],...DB.customers.map(c=>[c.id,c.name+" ("+c.phone+")"])], m.customerId||"") +
+    F.text("customerName","Customer Name *", m.customerName,{req:1}) +
+    F.text("productInquiry","Product Inquiry", m.productInquiry) +
+    F.date("date","Message Date", m.date||todayStr()) +
+    F.sel("status","Message Status", MESSAGE_STATUSES, m.status||"New Message") +
+    F.sel("interestLevel","Interest Level", INTEREST_LEVELS, m.interestLevel||"Medium") +
+    F.sel("conversionStatus","Order Conversion", ["Not Converted","Converted"], m.conversionStatus||"Not Converted") +
+    F.date("followUp","Follow-up Date", m.followUp) +
+    F.text("messengerLink","Messenger Conversation Link", m.messengerLink) +
+    F.text("fbProfile","Facebook Profile Link", m.fbProfile) +
+    F.area("notes","Notes", m.notes,{full:1}),
+  data=>{
+    if(!data.customerName) return fieldError("customerName","Customer name is required");
+    data.customerId = data.customerId? int(data.customerId) : null;
+    if(m.id) Object.assign(byId(DB.messageLogs,m.id), data);
+    else { data.id=nid("message"); DB.messageLogs.push(data); }
+    return true;
+  });
+}
+
+/* =====================================================================
+   PAYMENTS (shared form)
+===================================================================== */
+function openPaymentForm(preset){
+  preset = preset||{};
+  const orderOpts = [["","— None —"],...DB.orders.filter(o=>!["Cancelled"].includes(o.status)).map(o=>[o.id,o.orderNo+" · "+o.customerName+" · due "+fmt(orderDue(o))])];
+  formModal("Add Payment","Record money received or paid out",
+    F.sel("direction","Direction",[["in","Received (in)"],["out","Paid (out)"]], preset.direction||"in") +
+    F.sel("orderId","Related Order", orderOpts, preset.orderId||"") +
+    F.sel("customerId","Customer", [["","— None —"],...DB.customers.map(c=>[c.id,c.name])], preset.customerId||"") +
+    F.sel("supplierId","Supplier", [["","— None —"],...DB.suppliers.map(s=>[s.id,s.name])], preset.supplierId||"") +
+    F.num("amount","Amount ৳ *", preset.amount||"",{req:1}) +
+    F.sel("method","Payment Method", DB.settings.paymentMethods, preset.method||"Cash") +
+    F.text("txnId","Transaction ID", "") +
+    F.date("date","Payment Date", todayStr()) +
+    F.area("notes","Notes","",{full:1}),
+  data=>{
+    if(!(num(data.amount)>0)) return fieldError("amount","Enter a valid amount");
+    addPayment({direction:data.direction, orderId:data.orderId?int(data.orderId):null,
+      customerId:data.customerId?int(data.customerId):null, supplierId:data.supplierId?int(data.supplierId):null,
+      amount:num(data.amount), method:data.method, txnId:data.txnId, date:data.date||todayStr(), notes:data.notes});
+    return true;
+  });
+}
+
+/* =====================================================================
+   ORDERS
+===================================================================== */
+let ordQuery="", ordStatus="";
+VIEWS.orders = function(){
+  let list = DB.orders.slice().sort((a,b)=>b.id-a.id);
+  if(ordStatus) list=list.filter(o=>o.status===ordStatus);
+  if(ordQuery) list=list.filter(o=>(o.orderNo+" "+o.customerName+" "+o.phone).toLowerCase().includes(ordQuery.toLowerCase()));
+  const rows = list.map(o=>'<tr><td><b>'+esc(o.orderNo)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(o.orderDate)+'</div></td>'+
+    '<td>'+esc(o.customerName)+'<div style="color:var(--muted);font-size:12.5px">'+esc(o.phone)+'</div></td>'+
+    '<td>'+o.items.map(i=>esc(i.productName)+" ×"+i.quantity).join("<br>")+'</td>'+
+    '<td>'+statusChip(o.status)+'</td><td>'+fmt(orderTotal(o))+'</td>'+
+    '<td>'+(orderDue(o)>0?'<b style="color:var(--danger)">'+fmt(orderDue(o))+'</b>':fmt(0))+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn small gray" data-oview="'+o.id+'">View</button> <button class="btn small ghost" data-oinv="'+o.id+'">Invoice</button></td></tr>').join("");
+  return pageHead(t("orders"), '<button class="btn" id="oAdd">'+ic(IC.plus,16)+' New Order</button>')+
+  '<div class="card">'+ searchBar("oSearch","Search order no, customer, phone…",
+    '<select id="oStatus"><option value="">All Statuses</option>'+ORDER_STATUSES.map(s=>'<option'+(ordStatus===s?" selected":"")+'>'+esc(s)+'</option>').join("")+'</select>')+
+  (list.length? '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Status</th><th>Total</th><th>Due</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No orders found","Create your first order."))+'</div>';
+};
+AFTER.orders = function(){
+  const s=$("#oSearch"); s.value=ordQuery;
+  s.addEventListener("input",()=>{ ordQuery=s.value; const pos=s.selectionStart; rerender(); const n=$("#oSearch"); n.focus(); n.setSelectionRange(pos,pos); });
+  $("#oStatus").addEventListener("change",e=>{ ordStatus=e.target.value; rerender(); });
+  $("#oAdd").addEventListener("click",()=>openOrderForm());
+  document.querySelectorAll("[data-oview]").forEach(b=>b.addEventListener("click",()=>openOrderDetail(int(b.getAttribute("data-oview")))));
+  document.querySelectorAll("[data-oinv]").forEach(b=>b.addEventListener("click",()=>showInvoice(int(b.getAttribute("data-oinv")))));
+};
+function orderItemRow(it){
+  it = it||{};
+  const opts = DB.products.map(p=>'<option value="'+p.id+'" data-price="'+p.sellingPrice+'" data-cost="'+p.purchasePrice+'"'+(it.productId===p.id?" selected":"")+'>'+esc(p.name)+' (avail '+stockOf(p.id).available+')</option>').join("");
+  return '<div class="item-row"><div><label style="font-size:12px;font-weight:700;color:#41586A">Product</label><select class="it-prod"><option value="">— Select —</option>'+opts+'</select></div>'+
+  '<div><label style="font-size:12px;font-weight:700;color:#41586A">Qty</label><input type="number" class="it-qty" min="1" value="'+(it.quantity||1)+'"></div>'+
+  '<div><label style="font-size:12px;font-weight:700;color:#41586A">Price ৳</label><input type="number" class="it-price" value="'+(it.sellingPrice!=null?it.sellingPrice:"")+'"></div>'+
+  '<div><button type="button" class="icon-btn it-del" title="Remove">×</button></div></div>';
+}
+function openOrderForm(existing, presetCustomerId){
+  const o = existing || {};
+  const isNew = !existing;
+  openModal('<h3>'+(isNew?"New Order":"Edit Order "+esc(o.orderNo))+'</h3><p class="msub">Items can be edited only while the order is New.</p>'+
+  '<form id="oForm"><div class="f-grid">'+
+    F.sel("customerId","Customer",[["","— Walk-in / new —"],...DB.customers.map(c=>[c.id,c.name+" ("+c.phone+")"])], o.customerId||presetCustomerId||"") +
+    F.text("customerName","Customer Name *", o.customerName,{req:1}) +
+    F.text("phone","Phone *", o.phone,{req:1}) +
+    F.date("orderDate","Order Date", o.orderDate||todayStr()) +
+    F.area("address","Full Address", o.address,{full:1}) +
+  '</div>'+
+  '<div style="margin:14px 0 4px;font-weight:700;font-size:14px">Items</div><div id="itemRows">'+
+    (o.items&&o.items.length? o.items.map(orderItemRow).join("") : orderItemRow())+
+  '</div><button type="button" class="btn small gray" id="addItem">+ Add Item</button>'+
+  '<div class="f-grid" style="margin-top:14px">'+
+    F.num("discount","Discount ৳", o.discount||0) +
+    F.num("deliveryCharge","Delivery Charge ৳", o.deliveryCharge||0) +
+    F.num("advancePayment","Advance Payment ৳", o.advancePayment||0) +
+    F.sel("paymentMethod","Payment Method", DB.settings.paymentMethods, o.paymentMethod||"Cash") +
+    F.sel("courierName","Courier", [["","— None —"],...DB.settings.couriers], o.courierName||"") +
+    F.text("trackingId","Tracking ID", o.trackingId) +
+    F.sel("campaignId","Campaign (optional)", [["","— None —"],...DB.campaigns.map(c=>[c.id,c.name])], o.campaignId||"") +
+    F.area("notes","Order Notes", o.notes,{full:1}) +
+  '</div><div class="modal-actions"><button type="button" class="btn gray" onclick="closeModal()">Cancel</button><button type="submit" class="btn">Save Order</button></div></form>', true);
+  const wire = ()=>{
+    document.querySelectorAll(".item-row").forEach(row=>{
+      const sel=row.querySelector(".it-prod");
+      sel.addEventListener("change",()=>{ const op=sel.options[sel.selectedIndex]; if(op&&op.dataset.price) row.querySelector(".it-price").value=op.dataset.price; });
+      row.querySelector(".it-del").addEventListener("click",()=>{ if(document.querySelectorAll(".item-row").length>1) row.remove(); });
+    });
+  };
+  wire();
+  $("#addItem").addEventListener("click",()=>{ $("#itemRows").insertAdjacentHTML("beforeend",orderItemRow()); wire(); });
+  const custSel = document.querySelector('[name="customerId"]');
+  custSel.addEventListener("change",()=>{
+    const c=customerById(custSel.value);
+    if(c){ document.querySelector('[name="customerName"]').value=c.name; document.querySelector('[name="phone"]').value=c.phone; document.querySelector('[name="address"]').value=c.address||""; }
+  });
+  if(presetCustomerId){ const c=customerById(presetCustomerId); if(c){ document.querySelector('[name="customerName"]').value=c.name; document.querySelector('[name="phone"]').value=c.phone; document.querySelector('[name="address"]').value=c.address||""; } }
+  $("#oForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target); const data={}; fd.forEach((v,k)=>data[k]=String(v).trim());
+    if(!data.customerName){ toast("Customer name is required"); return; }
+    if(!data.phone){ toast("Phone is required"); return; }
+    const items=[];
+    let bad=false;
+    document.querySelectorAll(".item-row").forEach(row=>{
+      const pid=int(row.querySelector(".it-prod").value); const qty=int(row.querySelector(".it-qty").value); const price=num(row.querySelector(".it-price").value);
+      if(!pid||qty<1){ bad=true; return; }
+      const p=productById(pid);
+      items.push({productId:pid, productName:p.name, sku:p.sku, quantity:qty, purchasePrice:p.purchasePrice, sellingPrice:price, variantId:null});
+    });
+    if(bad||!items.length){ toast("Add at least one product with quantity"); return; }
+    const base={customerId:data.customerId?int(data.customerId):null, customerName:data.customerName, phone:data.phone,
+      address:data.address, orderDate:data.orderDate||todayStr(), discount:num(data.discount), deliveryCharge:num(data.deliveryCharge),
+      paymentMethod:data.paymentMethod, courierName:data.courierName, trackingId:data.trackingId,
+      campaignId:data.campaignId?int(data.campaignId):null, notes:data.notes};
+    if(isNew){
+      base.items=items; base.advancePayment=num(data.advancePayment);
+      createOrder(base);
+    } else {
+      const rec=orderById(o.id);
+      if(rec.status!=="New" && JSON.stringify(rec.items)!==JSON.stringify(items)){ toast("Items can only be changed while the order is New"); return; }
+      Object.assign(rec, base, {items});
+    }
+    save(); closeModal(); toast(t("saved")); rerender();
+  });
+}
+function openOrderDetail(id){
+  const o=orderById(id); if(!o) return;
+  const pays=DB.payments.filter(p=>p.orderId===id).sort((a,b)=>a.id-b.id);
+  const ship=DB.shipments.find(s=>s.orderId===id);
+  const nextStatuses = ORDER_STATUSES.filter(s=>s!==o.status);
+  openModal('<h3>Order '+esc(o.orderNo)+' '+statusChip(o.status)+'</h3><p class="msub">'+esc(o.orderDate)+' · '+esc(o.customerName)+' · '+esc(o.phone)+'</p>'+
+    '<div class="kv"><div><span>Address</span><b>'+esc(o.address||"—")+'</b></div><div><span>Courier</span><b>'+esc(o.courierName||"—")+(o.trackingId?" · "+esc(o.trackingId):"")+'</b></div>'+
+    '<div><span>Payment Method</span><b>'+esc(o.paymentMethod||"—")+'</b></div><div><span>Delivery Date</span><b>'+esc(o.deliveryDate||"—")+'</b></div></div>'+
+    '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>'+
+    o.items.map(i=>'<tr><td>'+esc(i.productName)+'</td><td>'+i.quantity+'</td><td>'+fmt(i.sellingPrice)+'</td><td>'+fmt(i.quantity*i.sellingPrice)+'</td></tr>').join("")+
+    '</tbody></table></div>'+
+    '<div style="max-width:320px;margin-left:auto;font-size:14.5px">'+
+      '<div class="pnl-row"><span>Subtotal</span><b>'+fmt(orderSubtotal(o))+'</b></div>'+
+      '<div class="pnl-row"><span>Discount</span><b>−'+fmt(o.discount||0)+'</b></div>'+
+      '<div class="pnl-row"><span>Delivery Charge</span><b>'+fmt(o.deliveryCharge||0)+'</b></div>'+
+      '<div class="pnl-row"><span>Total</span><b>'+fmt(orderTotal(o))+'</b></div>'+
+      '<div class="pnl-row"><span>Paid</span><b>'+fmt(orderPaid(o))+'</b></div>'+
+      '<div class="pnl-row total"><span>Due / COD</span><span>'+fmt(orderDue(o))+' / '+fmt(orderCod(o))+'</span></div></div>'+
+    (o.notes?'<p style="font-size:14px;background:#F7FCFF;border-radius:10px;padding:10px 12px;margin-top:8px">'+esc(o.notes)+'</p>':"")+
+    '<h4 style="margin:14px 0 4px">Change Status</h4><div style="display:flex;gap:7px;flex-wrap:wrap">'+
+      nextStatuses.map(s=>'<button class="btn small gray" data-st="'+esc(s)+'">'+esc(s)+'</button>').join("")+'</div>'+
+    '<h4 style="margin:16px 0 4px">Payments</h4>'+
+    (pays.length? pays.map(p=>'<div class="pnl-row"><span>'+esc(p.date)+' · '+esc(p.method)+(p.notes?' · '+esc(p.notes):"")+'</span><b>'+(p.direction==="in"?"+":"−")+fmt(p.amount)+'</b></div>').join("") : '<p class="toolbar-note">No payments yet.</p>')+
+    '<button class="btn small" id="odPay" style="margin-top:8px">Add Payment</button>'+
+    '<h4 style="margin:16px 0 4px">Shipment</h4>'+
+    (ship? '<p style="font-size:14.5px">'+esc(ship.courierName)+' · '+esc(ship.trackingId||"")+' · '+statusChip(ship.status)+' · COD '+fmt(ship.codAmount)+' · Courier paid '+fmt(ship.courierPayment)+'</p>'
+         : '<button class="btn small gray" id="odShip">Create Shipment</button>')+
+    '<h4 style="margin:16px 0 4px">Status History</h4><div class="timeline">'+
+      o.statusLogs.map(l=>'<div><span class="tdot"></span><span>'+(l.from?esc(l.from)+' → ':"")+ '<b>'+esc(l.to)+'</b> · '+esc(l.at)+'</span></div>').join("")+'</div>'+
+    '<div class="modal-actions"><button class="btn danger" id="odDel">Delete Order</button><button class="btn ghost" id="odInv">'+ic(IC.print,15)+' Invoice</button><button class="btn gray" id="odEdit">Edit</button><button class="btn gray" onclick="closeModal()">Close</button></div>', true);
+  document.querySelectorAll("[data-st]").forEach(b=>b.addEventListener("click",()=>{
+    const ns=b.getAttribute("data-st");
+    const doChange=(resellable)=>{
+      const err=changeOrderStatus(o, ns, {resellable});
+      if(err){ toast(err); return; }
+      save(); toast(t("saved")); openOrderDetail(id); rerender();
+    };
+    if(o.status==="Delivered" && ns==="Returned"){
+      openModal('<h3>Returned — resellable?</h3><p class="msub">If the returned product can be sold again, it goes back into available stock. Otherwise it is written off.</p>'+
+      '<div class="modal-actions"><button class="btn gray" id="retNo">Not resellable</button><button class="btn" id="retYes">Resellable — restock</button></div>');
+      $("#retYes").addEventListener("click",()=>doChange(true));
+      $("#retNo").addEventListener("click",()=>doChange(false));
+    } else doChange(true);
+  }));
+  $("#odPay").addEventListener("click",()=>openPaymentForm({orderId:id, customerId:o.customerId, amount:orderDue(o)||""}));
+  const sh=$("#odShip"); if(sh) sh.addEventListener("click",()=>openShipmentForm(null,id));
+  $("#odInv").addEventListener("click",()=>showInvoice(id));
+  $("#odEdit").addEventListener("click",()=>openOrderForm(o));
+  $("#odDel").addEventListener("click",()=>confirmDlg("Delete order "+o.orderNo+"?","Stock effects and payments of this order will be reversed/removed.",()=>{ deleteOrder(o); save(); toast(t("deleted")); rerender(); }));
+}
+function showInvoice(id){
+  const o=orderById(id); if(!o) return;
+  const html='<div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;padding:24px;color:#000">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:26px;font-weight:800">'+esc(DB.settings.businessName)+'</div><div style="color:#555">Business Manager · Facebook Page: '+esc(DB.settings.businessName)+'</div></div>'+
+    '<div style="text-align:right"><div style="font-size:18px;font-weight:700">INVOICE</div><div>'+esc(o.orderNo)+'</div><div>'+esc(o.orderDate)+'</div></div></div>'+
+    '<hr style="margin:14px 0"><div><b>Bill to:</b> '+esc(o.customerName)+' · '+esc(o.phone)+'<br>'+esc(o.address||"")+'</div>'+
+    '<table style="width:100%;border-collapse:collapse;margin-top:14px"><thead><tr><th style="border-bottom:2px solid #000;text-align:left;padding:6px">Product</th><th style="border-bottom:2px solid #000;padding:6px">Qty</th><th style="border-bottom:2px solid #000;padding:6px;text-align:right">Price</th><th style="border-bottom:2px solid #000;padding:6px;text-align:right">Total</th></tr></thead><tbody>'+
+    o.items.map(i=>'<tr><td style="padding:6px;border-bottom:1px solid #ddd">'+esc(i.productName)+'</td><td style="padding:6px;text-align:center;border-bottom:1px solid #ddd">'+i.quantity+'</td><td style="padding:6px;text-align:right;border-bottom:1px solid #ddd">'+fmt(i.sellingPrice)+'</td><td style="padding:6px;text-align:right;border-bottom:1px solid #ddd">'+fmt(i.quantity*i.sellingPrice)+'</td></tr>').join("")+
+    '</tbody></table>'+
+    '<div style="text-align:right;margin-top:12px;line-height:1.9">Subtotal: '+fmt(orderSubtotal(o))+'<br>Discount: −'+fmt(o.discount||0)+'<br>Delivery: '+fmt(o.deliveryCharge||0)+'<br><b style="font-size:17px">Total: '+fmt(orderTotal(o))+'</b><br>Paid: '+fmt(orderPaid(o))+'<br><b>Due: '+fmt(orderDue(o))+'</b></div>'+
+    '<p style="margin-top:22px;color:#555;font-size:13px">Thank you for shopping with '+esc(DB.settings.businessName)+'.</p></div>';
+  openModal('<h3>Invoice '+esc(o.orderNo)+'</h3><div style="border:1.5px solid var(--line);border-radius:14px;margin-top:10px">'+html+'</div>'+
+    '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Close</button><button class="btn" id="invPrint">'+ic(IC.print,15)+' Print / Share</button></div>', true);
+  $("#invPrint").addEventListener("click",()=>{ $("#printArea").innerHTML=html; window.print(); });
+}
+
+/* =====================================================================
+   PRODUCTS
+===================================================================== */
+let prodQuery="", prodCategory="";
+VIEWS.products = function(){
+  let list = DB.products.slice().sort((a,b)=>b.id-a.id);
+  if(prodCategory) list=list.filter(p=>p.category===prodCategory);
+  if(prodQuery) list=list.filter(p=>(p.name+" "+p.sku+" "+p.category).toLowerCase().includes(prodQuery.toLowerCase()));
+  const rows = list.map(p=>{
+    const s=stockOf(p.id);
+    const flag = s.available<=0? '<span class="chip" style="background:#FDECEA;color:var(--danger)">Out of Stock</span>'
+      : s.available<=p.minStock? '<span class="chip" style="background:#FDF3E0;color:#B8860B">Low Stock</span>'
+      : '<span class="chip" style="background:#E4F6E9;color:#1E9E50">In Stock</span>';
+    const vars = DB.variants.filter(v=>v.productId===p.id);
+    return '<tr><td><div class="prod-cell"><div class="p-tile" style="background:'+tileColor(p.id)+'">'+esc(initials(p.name))+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="sm">'+esc(p.sku)+(vars.length?' · '+vars.length+' variant(s)':"")+'</div></div></div></td>'+
+    '<td>'+esc(p.category)+'</td><td>'+fmt(p.purchasePrice)+'</td><td>'+fmt(p.sellingPrice)+'</td>'+
+    '<td><b>'+s.available+'</b> <span style="color:var(--muted)">(on hand '+s.onHand+', reserved '+s.reserved+')</span></td><td>'+flag+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn small gray" data-pvar="'+p.id+'">Variants</button> <button class="btn small ghost" data-pedit="'+p.id+'">Edit</button> <button class="btn small danger" data-pdel="'+p.id+'">Delete</button></td></tr>';
+  }).join("");
+  return pageHead(t("products"), '<button class="btn" id="pAdd">'+ic(IC.plus,16)+' Add Product</button>')+
+  '<div class="card">'+ searchBar("pSearch","Search name, SKU, category…",
+    '<select id="pCat"><option value="">All Categories</option>'+DB.settings.productCategories.map(c=>'<option'+(prodCategory===c?" selected":"")+'>'+esc(c)+'</option>').join("")+'</select>')+
+  (list.length? '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Cost</th><th>Price</th><th>Available Stock</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No products found","Add a product — categories can be customised in Settings."))+'</div>';
+};
+AFTER.products = function(){
+  const s=$("#pSearch"); s.value=prodQuery;
+  s.addEventListener("input",()=>{ prodQuery=s.value; const pos=s.selectionStart; rerender(); const n=$("#pSearch"); n.focus(); n.setSelectionRange(pos,pos); });
+  $("#pCat").addEventListener("change",e=>{ prodCategory=e.target.value; rerender(); });
+  $("#pAdd").addEventListener("click",()=>openProductForm());
+  document.querySelectorAll("[data-pedit]").forEach(b=>b.addEventListener("click",()=>openProductForm(productById(b.getAttribute("data-pedit")))));
+  document.querySelectorAll("[data-pvar]").forEach(b=>b.addEventListener("click",()=>openVariants(int(b.getAttribute("data-pvar")))));
+  document.querySelectorAll("[data-pdel]").forEach(b=>b.addEventListener("click",()=>{
+    const p=productById(b.getAttribute("data-pdel"));
+    confirmDlg("Delete product?", "“"+p.name+"” and its stock history will be removed. Past orders keep their snapshots.", ()=>{
+      DB.products=DB.products.filter(x=>x.id!==p.id);
+      DB.variants=DB.variants.filter(v=>v.productId!==p.id);
+      DB.stockMovements=DB.stockMovements.filter(m=>m.productId!==p.id);
+      save(); toast(t("deleted")); rerender();
+    });
+  }));
+};
+function openProductForm(p){
+  p=p||{};
+  formModal(p.id?"Edit Product":"Add Product","",
+    F.text("name","Product Name *", p.name,{req:1}) +
+    F.text("sku","SKU Code", p.sku) +
+    F.text("barcode","Barcode", p.barcode) +
+    F.sel("category","Category", DB.settings.productCategories, p.category||DB.settings.productCategories[0]) +
+    F.text("brand","Brand", p.brand) +
+    F.sel("supplierId","Supplier", [["","— None —"],...DB.suppliers.map(s=>[s.id,s.name])], p.supplierId||"") +
+    F.num("purchasePrice","Purchase Price ৳ *", p.purchasePrice,{req:1}) +
+    F.num("sellingPrice","Selling Price ৳ *", p.sellingPrice,{req:1}) +
+    F.num("wholesalePrice","Wholesale Price ৳", p.wholesalePrice||0) +
+    F.num("minStock","Minimum Stock (alert)", p.minStock!=null?p.minStock:5) +
+    (p.id? "" : F.num("openingStock","Opening Stock", 0)) +
+    F.sel("status","Status", ["Active","Inactive"], p.status||"Active") +
+    F.area("description","Description", p.description,{full:1}),
+  data=>{
+    if(!data.name) return fieldError("name","Name is required");
+    const rec={name:data.name, sku:data.sku||("SKU-"+Date.now().toString().slice(-6)), barcode:data.barcode, category:data.category,
+      brand:data.brand, supplierId:data.supplierId?int(data.supplierId):null, purchasePrice:num(data.purchasePrice),
+      sellingPrice:num(data.sellingPrice), wholesalePrice:num(data.wholesalePrice), minStock:int(data.minStock),
+      status:data.status, description:data.description};
+    if(p.id){ Object.assign(productById(p.id), rec); }
+    else{
+      rec.id=nid("product"); rec.createdAt=todayStr(); DB.products.push(rec);
+      if(int(data.openingStock)>0) move(rec.id,"Opening",int(data.openingStock),"Opening stock","product",rec.id);
+    }
+    return true;
+  });
+}
+function openVariants(productId){
+  const p=productById(productId); if(!p) return;
+  const vars=DB.variants.filter(v=>v.productId===productId);
+  openModal('<h3>Variants — '+esc(p.name)+'</h3><p class="msub">Size / color / weight / model / package variants.</p>'+
+    (vars.length? '<div class="table-wrap"><table><thead><tr><th>Size</th><th>Color</th><th>Weight</th><th>Model</th><th>Package</th><th>SKU</th><th></th></tr></thead><tbody>'+
+      vars.map(v=>'<tr><td>'+esc(v.size||"—")+'</td><td>'+esc(v.color||"—")+'</td><td>'+esc(v.weight||"—")+'</td><td>'+esc(v.model||"—")+'</td><td>'+esc(v.packageType||"—")+'</td><td>'+esc(v.sku||"—")+'</td><td><button class="btn small danger" data-vdel="'+v.id+'">Delete</button></td></tr>').join("")+'</tbody></table></div>'
+      : '<p class="toolbar-note">No variants yet.</p>')+
+    '<form id="vForm"><div class="f-grid" style="margin-top:14px">'+
+      F.text("size","Size","")+F.text("color","Color","")+F.text("weight","Weight","")+F.text("model","Model","")+F.text("packageType","Package Type","")+F.text("sku","Variant SKU","")+
+    '</div><div class="modal-actions"><button type="button" class="btn gray" onclick="closeModal()">Close</button><button type="submit" class="btn">Add Variant</button></div></form>', true);
+  document.querySelectorAll("[data-vdel]").forEach(b=>b.addEventListener("click",()=>{ DB.variants=DB.variants.filter(v=>v.id!==int(b.getAttribute("data-vdel"))); save(); openVariants(productId); rerender(); }));
+  $("#vForm").addEventListener("submit",e=>{
+    e.preventDefault(); const fd=new FormData(e.target); const d={}; fd.forEach((v,k)=>d[k]=String(v).trim());
+    d.id=nid("variant"); d.productId=productId; DB.variants.push(d); save(); toast(t("saved")); openVariants(productId); rerender();
+  });
+}
+
+/* =====================================================================
+   INVENTORY
+===================================================================== */
+let invProduct="";
+VIEWS.inventory = function(){
+  const prods = DB.products.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const rows = prods.map(p=>{
+    const s=stockOf(p.id);
+    return '<tr><td><div class="prod-cell"><div class="p-tile" style="background:'+tileColor(p.id)+'">'+esc(initials(p.name))+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="sm">'+esc(p.sku)+'</div></div></div></td>'+
+    '<td>'+s.onHand+'</td><td>'+s.reserved+'</td><td><b>'+s.available+'</b></td><td>'+p.minStock+'</td>'+
+    '<td>'+(s.available<=0?'<span class="chip" style="background:#FDECEA;color:var(--danger)">Out of Stock</span>':s.available<=p.minStock?'<span class="chip" style="background:#FDF3E0;color:#B8860B">Low Stock</span>':'<span class="chip" style="background:#E4F6E9;color:#1E9E50">OK</span>')+'</td></tr>';
+  }).join("");
+  let moves = DB.stockMovements.slice().sort((a,b)=>b.id-a.id);
+  if(invProduct) moves=moves.filter(m=>m.productId===int(invProduct));
+  moves = moves.slice(0,120);
+  const mrows = moves.map(m=>{
+    const p=productById(m.productId);
+    return '<tr><td>'+esc(m.date)+'</td><td>'+esc(p?p.name:"#"+m.productId)+'</td><td>'+esc(m.type)+'</td><td><b style="color:'+(m.quantity<0?"var(--danger)":"#1E9E50")+'">'+(m.quantity>0?"+":"")+m.quantity+'</b></td><td>'+esc(m.reason||"")+'</td></tr>';
+  }).join("");
+  return pageHead(t("inventory"), '<button class="btn" id="invAdj">'+ic(IC.plus,16)+' Stock Adjustment</button>')+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:10px">Stock Levels</h3>'+
+  (prods.length? '<div class="table-wrap"><table><thead><tr><th>Product</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Min</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No products yet","Add products first."))+'</div>'+
+  '<div class="card"><h3 style="margin-bottom:10px">Stock Movement Ledger</h3>'+
+  '<div class="searchbar"><select id="invFilter"><option value="">All Products</option>'+prods.map(p=>'<option value="'+p.id+'"'+(String(invProduct)===String(p.id)?" selected":"")+'>'+esc(p.name)+'</option>').join("")+'</select></div>'+
+  (moves.length? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reason</th></tr></thead><tbody>'+mrows+'</tbody></table></div>'
+    : emptyState("No movements","Stock changes will appear here."))+'</div>';
+};
+AFTER.inventory = function(){
+  $("#invAdj").addEventListener("click",()=>{
+    formModal("Stock Adjustment","Opening / damage / manual correction entries",
+      F.sel("productId","Product", DB.products.map(p=>[p.id,p.name]), DB.products[0]?DB.products[0].id:"") +
+      F.sel("type","Movement Type", ["Opening","Damaged","Adjustment"], "Adjustment") +
+      F.num("quantity","Quantity (use negative to reduce) *", "",{req:1}) +
+      F.text("reason","Reason *","",{req:1}),
+    data=>{
+      if(!data.productId) return fieldError("productId","Pick a product");
+      if(int(data.quantity)===0) return fieldError("quantity","Quantity cannot be 0");
+      if(!data.reason) return fieldError("reason","Reason is required");
+      let q=int(data.quantity);
+      if(data.type==="Damaged" && q>0) q=-q;
+      move(int(data.productId), data.type, q, data.reason, "manual", null);
+      return true;
+    });
+  });
+  const f=$("#invFilter"); if(f) f.addEventListener("change",e=>{ invProduct=e.target.value; rerender(); });
+};
+
+/* =====================================================================
+   SUPPLIERS
+===================================================================== */
+VIEWS.suppliers = function(){
+  const rows = DB.suppliers.map(s=>{
+    const tt=supplierTotals(s.id);
+    return '<tr><td><div class="prod-cell"><div class="p-tile" style="background:'+tileColor(s.id+3)+'">'+esc(initials(s.name))+'</div><div><div class="nm">'+esc(s.name)+'</div><div class="sm">'+esc(s.company||"")+'</div></div></div></td>'+
+    '<td>'+esc(s.contact||"")+'<div style="color:var(--muted);font-size:12.5px">'+esc(s.address||"")+'</div></td>'+
+    '<td>'+fmt(tt.total)+'</td><td>'+fmt(tt.paid)+'</td><td>'+(tt.due>0?'<b style="color:var(--danger)">'+fmt(tt.due)+'</b>':fmt(0))+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn small gray" data-sview="'+s.id+'">History</button> <button class="btn small ghost" data-sedit="'+s.id+'">Edit</button> <button class="btn small danger" data-sdel="'+s.id+'">Delete</button></td></tr>';
+  }).join("");
+  return pageHead(t("suppliers"), '<button class="btn" id="sAdd">'+ic(IC.plus,16)+' Add Supplier</button>')+
+  '<div class="card">'+(DB.suppliers.length? '<div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Contact</th><th>Total Purchase</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No suppliers yet","Add your first supplier."))+'</div>';
+};
+AFTER.suppliers = function(){
+  $("#sAdd").addEventListener("click",()=>openSupplierForm());
+  document.querySelectorAll("[data-sedit]").forEach(b=>b.addEventListener("click",()=>openSupplierForm(supplierById(b.getAttribute("data-sedit")))));
+  document.querySelectorAll("[data-sdel]").forEach(b=>b.addEventListener("click",()=>{
+    const s=supplierById(b.getAttribute("data-sdel"));
+    confirmDlg("Delete supplier?","“"+s.name+"” will be removed. Purchases stay in reports.",()=>{ DB.suppliers=DB.suppliers.filter(x=>x.id!==s.id); save(); toast(t("deleted")); rerender(); });
+  }));
+  document.querySelectorAll("[data-sview]").forEach(b=>b.addEventListener("click",()=>{
+    const s=supplierById(b.getAttribute("data-sview")); const tt=supplierTotals(s.id);
+    const ps=DB.purchases.filter(p=>p.supplierId===s.id).sort((a,b2)=>b2.id-a.id);
+    const pays=DB.payments.filter(p=>p.supplierId===s.id).sort((a,b2)=>b2.id-a.id);
+    openModal('<h3>'+esc(s.name)+'</h3><p class="msub">'+esc(s.company||"")+' · '+esc(s.contact||"")+' · '+esc(s.address||"")+'</p>'+
+      '<div class="kv"><div><span>Total Purchase</span><b>'+fmt(tt.total)+'</b></div><div><span>Total Paid</span><b>'+fmt(tt.paid)+'</b></div><div><span>Due</span><b style="color:var(--danger)">'+fmt(tt.due)+'</b></div></div>'+
+      '<h4 style="margin:10px 0 6px">Purchases</h4>'+(ps.length? ps.map(p=>'<div class="pnl-row"><span>'+esc(p.date)+' · '+p.items.map(i=>esc(i.productName)+" ×"+i.quantity).join(", ")+'</span><b>'+fmt(purchaseTotal(p))+'</b></div>').join(""):'<p class="toolbar-note">No purchases.</p>')+
+      '<h4 style="margin:12px 0 6px">Extra Payments</h4>'+(pays.length? pays.map(p=>'<div class="pnl-row"><span>'+esc(p.date)+' · '+esc(p.method)+'</span><b>'+fmt(p.amount)+'</b></div>').join(""):'<p class="toolbar-note">No extra payments.</p>')+
+      '<div class="modal-actions"><button class="btn" id="spPay">Pay Supplier</button><button class="btn gray" onclick="closeModal()">Close</button></div>', true);
+    $("#spPay").addEventListener("click",()=>openPaymentForm({supplierId:s.id, direction:"out", amount:tt.due||""}));
+  }));
+};
+function openSupplierForm(s){
+  s=s||{};
+  formModal(s.id?"Edit Supplier":"Add Supplier","",
+    F.text("name","Supplier Name *", s.name,{req:1}) + F.text("contact","Contact Number", s.contact) +
+    F.text("company","Company Name", s.company) + F.text("address","Address", s.address) +
+    F.area("notes","Notes", s.notes,{full:1}),
+  data=>{
+    if(!data.name) return fieldError("name","Name is required");
+    if(s.id) Object.assign(supplierById(s.id), data);
+    else { data.id=nid("supplier"); DB.suppliers.push(data); }
+    return true;
+  });
+}
+
+/* =====================================================================
+   PURCHASES
+===================================================================== */
+VIEWS.purchases = function(){
+  const list=DB.purchases.slice().sort((a,b)=>b.id-a.id);
+  const rows=list.map(p=>{
+    const s=supplierById(p.supplierId);
+    return '<tr><td>'+esc(p.date)+'</td><td>'+esc(s?s.name:"—")+'</td>'+
+    '<td>'+p.items.map(i=>esc(i.productName)+" ×"+i.quantity+" @ "+fmt(i.price)).join("<br>")+'</td>'+
+    '<td>'+fmt(purchaseTotal(p))+'</td><td>'+fmt(p.paidAmount||0)+'</td>'+
+    '<td>'+(purchaseTotal(p)-(p.paidAmount||0)>0?'<b style="color:var(--danger)">'+fmt(purchaseTotal(p)-(p.paidAmount||0))+'</b>':fmt(0))+'</td>'+
+    '<td><button class="btn small danger" data-pudel="'+p.id+'">Delete</button></td></tr>';
+  }).join("");
+  return pageHead(t("purchases"), '<button class="btn" id="puAdd">'+ic(IC.plus,16)+' New Purchase</button>')+
+  '<div class="card"><p class="sub" style="margin-bottom:12px">Confirming a purchase adds the quantity to stock immediately.</p>'+
+  (list.length? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Items</th><th>Total</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No purchases yet","Record a purchase to add stock."))+'</div>';
+};
+AFTER.purchases = function(){
+  $("#puAdd").addEventListener("click",openPurchaseForm);
+  document.querySelectorAll("[data-pudel]").forEach(b=>b.addEventListener("click",()=>{
+    const p=byId(DB.purchases,b.getAttribute("data-pudel"));
+    confirmDlg("Delete purchase?","Its stock quantities will be removed from inventory.",()=>{
+      for(const it of p.items) move(it.productId,"Adjustment",-it.quantity,"Purchase #"+p.id+" deleted","purchase",p.id);
+      DB.purchases=DB.purchases.filter(x=>x.id!==p.id); save(); toast(t("deleted")); rerender();
+    });
+  }));
+};
+function purchaseItemRow(){
+  const opts=DB.products.map(p=>'<option value="'+p.id+'" data-cost="'+p.purchasePrice+'">'+esc(p.name)+'</option>').join("");
+  return '<div class="item-row"><div><label style="font-size:12px;font-weight:700;color:#41586A">Product</label><select class="pu-prod"><option value="">— Select —</option>'+opts+'</select></div>'+
+  '<div><label style="font-size:12px;font-weight:700;color:#41586A">Qty</label><input type="number" class="pu-qty" min="1" value="1"></div>'+
+  '<div><label style="font-size:12px;font-weight:700;color:#41586A">Cost ৳</label><input type="number" class="pu-price" value=""></div>'+
+  '<div><button type="button" class="icon-btn pu-del">×</button></div></div>';
+}
+function openPurchaseForm(){
+  openModal('<h3>New Purchase</h3><p class="msub">Stock increases as soon as the purchase is saved.</p>'+
+  '<form id="puForm"><div class="f-grid">'+
+    F.sel("supplierId","Supplier *", DB.suppliers.map(s=>[s.id,s.name]), DB.suppliers[0]?DB.suppliers[0].id:"") +
+    F.date("date","Purchase Date", todayStr()) +
+  '</div><div style="margin:14px 0 4px;font-weight:700;font-size:14px">Items</div><div id="puRows">'+purchaseItemRow()+'</div>'+
+  '<button type="button" class="btn small gray" id="puAddItem">+ Add Item</button>'+
+  '<div class="f-grid" style="margin-top:14px">'+
+    F.num("paidAmount","Paid Amount ৳", 0) +
+    F.sel("paymentMethod","Payment Method", DB.settings.paymentMethods, "Cash") +
+    F.area("notes","Notes","",{full:1}) +
+  '</div><div class="modal-actions"><button type="button" class="btn gray" onclick="closeModal()">Cancel</button><button type="submit" class="btn">Save Purchase</button></div></form>', true);
+  const wire=()=>{
+    document.querySelectorAll("#puRows .item-row").forEach(row=>{
+      const sel=row.querySelector(".pu-prod");
+      sel.addEventListener("change",()=>{ const op=sel.options[sel.selectedIndex]; if(op&&op.dataset.cost) row.querySelector(".pu-price").value=op.dataset.cost; });
+      row.querySelector(".pu-del").addEventListener("click",()=>{ if(document.querySelectorAll("#puRows .item-row").length>1) row.remove(); });
+    });
+  };
+  wire();
+  $("#puAddItem").addEventListener("click",()=>{ $("#puRows").insertAdjacentHTML("beforeend",purchaseItemRow()); wire(); });
+  $("#puForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target); const data={}; fd.forEach((v,k)=>data[k]=String(v).trim());
+    if(!data.supplierId){ toast("Pick a supplier"); return; }
+    const items=[]; let bad=false;
+    document.querySelectorAll("#puRows .item-row").forEach(row=>{
+      const pid=int(row.querySelector(".pu-prod").value); const qty=int(row.querySelector(".pu-qty").value); const price=num(row.querySelector(".pu-price").value);
+      if(!pid||qty<1){ bad=true; return; }
+      const p=productById(pid); items.push({productId:pid, productName:p.name, quantity:qty, price});
+    });
+    if(bad||!items.length){ toast("Add at least one item"); return; }
+    createPurchase({supplierId:int(data.supplierId), date:data.date||todayStr(), paymentMethod:data.paymentMethod,
+      paidAmount:num(data.paidAmount), notes:data.notes, items});
+    save(); closeModal(); toast(t("saved")); rerender();
+  });
+}
+
+/* =====================================================================
+   BOOSTING (Facebook ads — manual entry)
+===================================================================== */
+VIEWS.boosting = function(){
+  const list=DB.campaigns.slice().sort((a,b)=>b.id-a.id);
+  const best=list.length? list.reduce((a,b)=>campaignMetrics(b).roas>campaignMetrics(a).roas?b:a, list[0]) : null;
+  const cards=list.map(c=>{
+    const m=campaignMetrics(c);
+    return '<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+esc(c.name)+(best&&best.id===c.id?' <span class="chip" style="background:#E4F6E9;color:#1E9E50">Best Performing</span>':"")+'</h3>'+
+    '<div class="sub">'+esc(c.productName||"")+' · '+esc(c.objective||"")+' · '+esc(c.startDate)+' → '+esc(c.endDate||"")+'</div></div>'+
+    '<div style="white-space:nowrap"><button class="btn small ghost" data-bedit="'+c.id+'">Edit</button> <button class="btn small danger" data-bdel="'+c.id+'">Delete</button></div></div>'+
+    '<div class="stat-grid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">'+
+      [["Ad Spend",fmt(c.adSpend),"t-cream"],["Messages",c.totalMessages,"t-blue"],["Cost / Message",fmt(m.cpm),"t-blue"],
+       ["Cost / Order",fmt(m.cpo),"t-lav"],["Cost / Delivered",fmt(m.cpdo),"t-lav"],["Revenue",fmt(c.attributedRevenue),"t-green"],
+       ["ROAS",m.roas.toFixed(2)+"x","t-teal"],["Est. Profit",fmt(m.profit),"t-green"]]
+      .map(([l,v,cl])=>'<div class="stat-tile '+cl+'" style="box-shadow:none;border:1px solid var(--line)"><div class="lbl">'+l+'</div><div class="val" style="font-size:19px">'+v+'</div></div>').join("")+
+    '</div>'+(c.notes?'<p class="toolbar-note" style="margin-top:10px">'+esc(c.notes)+'</p>':"")+'</div>';
+  }).join("");
+  return pageHead(t("boosting"), '<button class="btn" id="bAdd">'+ic(IC.plus,16)+' Add Campaign</button>')+
+  '<p class="toolbar-note" style="margin-bottom:12px">Manual entry in v1 — Meta Ads API sync comes later. Profit deducts estimated product cost (from the linked product\'s cost ratio), ad spend and shows ROAS.</p>'+
+  (list.length? cards : '<div class="card">'+emptyState("No campaigns yet","Add a boosting campaign to track cost per order and ROAS.")+'</div>');
+};
+AFTER.boosting = function(){
+  $("#bAdd").addEventListener("click",()=>openCampaignForm());
+  document.querySelectorAll("[data-bedit]").forEach(b=>b.addEventListener("click",()=>openCampaignForm(byId(DB.campaigns,b.getAttribute("data-bedit")))));
+  document.querySelectorAll("[data-bdel]").forEach(b=>b.addEventListener("click",()=>{
+    confirmDlg("Delete campaign?","This campaign record will be removed.",()=>{ DB.campaigns=DB.campaigns.filter(x=>x.id!==int(b.getAttribute("data-bdel"))); save(); toast(t("deleted")); rerender(); });
+  }));
+};
+function openCampaignForm(c){
+  c=c||{};
+  formModal(c.id?"Edit Campaign":"Add Campaign","Manual boosting entry",
+    F.text("name","Campaign Name *", c.name,{req:1}) +
+    F.sel("productId","Product", [["","— None —"],...DB.products.map(p=>[p.id,p.name])], c.productId||"") +
+    F.text("objective","Objective (e.g. Messages)", c.objective||"Messages") +
+    F.date("startDate","Start Date", c.startDate||todayStr()) +
+    F.date("endDate","End Date", c.endDate||"") +
+    F.num("budget","Total Budget ৳", c.budget||0) +
+    F.num("adSpend","Actual Ad Spend ৳", c.adSpend||0) +
+    F.num("totalMessages","Total Messages", c.totalMessages||0) +
+    F.num("interestedCustomers","Interested Customers", c.interestedCustomers||0) +
+    F.num("confirmedOrders","Confirmed Orders", c.confirmedOrders||0) +
+    F.num("deliveredOrders","Delivered Orders", c.deliveredOrders||0) +
+    F.num("cancelledOrders","Cancelled Orders", c.cancelledOrders||0) +
+    F.num("returnedOrders","Returned Orders", c.returnedOrders||0) +
+    F.num("attributedRevenue","Attributed Revenue ৳", c.attributedRevenue||0) +
+    F.area("notes","Notes", c.notes,{full:1}),
+  data=>{
+    if(!data.name) return fieldError("name","Name is required");
+    const rec={name:data.name, productId:data.productId?int(data.productId):null,
+      productName:data.productId?(productById(data.productId)||{}).name||"":"", objective:data.objective,
+      startDate:data.startDate, endDate:data.endDate, budget:num(data.budget), adSpend:num(data.adSpend),
+      totalMessages:int(data.totalMessages), interestedCustomers:int(data.interestedCustomers),
+      confirmedOrders:int(data.confirmedOrders), deliveredOrders:int(data.deliveredOrders),
+      cancelledOrders:int(data.cancelledOrders), returnedOrders:int(data.returnedOrders),
+      attributedRevenue:num(data.attributedRevenue), notes:data.notes};
+    if(c.id) Object.assign(byId(DB.campaigns,c.id), rec);
+    else { rec.id=nid("campaign"); DB.campaigns.push(rec); }
+    return true;
+  });
+}
+
+/* =====================================================================
+   COURIERS / SHIPMENTS
+===================================================================== */
+VIEWS.couriers = function(){
+  const list=DB.shipments.slice().sort((a,b)=>b.id-a.id);
+  const totalCod=list.reduce((s,x)=>s+(x.codAmount||0),0);
+  const totalPaid=list.reduce((s,x)=>s+(x.courierPayment||0),0);
+  const rows=list.map(sh=>{
+    const o=orderById(sh.orderId);
+    return '<tr><td>'+esc(sh.parcelDate||"")+'</td><td>'+esc(o?o.orderNo:"#"+sh.orderId)+'</td><td>'+esc(sh.courierName)+'</td>'+
+    '<td>'+esc(sh.trackingId||"—")+'</td><td>'+statusChip(sh.status)+'</td><td>'+fmt(sh.codAmount)+'</td><td>'+fmt(sh.courierPayment)+'</td>'+
+    '<td>'+(sh.codAmount-sh.courierPayment>0?'<b style="color:var(--danger)">'+fmt(sh.codAmount-sh.courierPayment)+'</b>':fmt(0))+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn small ghost" data-shedit="'+sh.id+'">Edit</button> <button class="btn small danger" data-shdel="'+sh.id+'">Delete</button></td></tr>';
+  }).join("");
+  return pageHead(t("couriers"), '<button class="btn" id="shAdd">'+ic(IC.plus,16)+' New Shipment</button>')+
+  '<div class="stat-grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">'+
+    '<div class="stat-tile t-blue"><div class="lbl">Total COD with Couriers</div><div class="val">'+fmt(totalCod)+'</div></div>'+
+    '<div class="stat-tile t-green"><div class="lbl">Courier Paid to Us</div><div class="val">'+fmt(totalPaid)+'</div></div>'+
+    '<div class="stat-tile t-cream"><div class="lbl">Pending Payment</div><div class="val">'+fmt(totalCod-totalPaid)+'</div></div></div>'+
+  '<div class="card">'+(list.length? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Order</th><th>Courier</th><th>Tracking</th><th>Status</th><th>COD</th><th>Courier Paid</th><th>Pending</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("No shipments yet","Create a shipment for a shipped order."))+'</div>';
+};
+AFTER.couriers = function(){
+  $("#shAdd").addEventListener("click",()=>openShipmentForm());
+  document.querySelectorAll("[data-shedit]").forEach(b=>b.addEventListener("click",()=>openShipmentForm(byId(DB.shipments,b.getAttribute("data-shedit")))));
+  document.querySelectorAll("[data-shdel]").forEach(b=>b.addEventListener("click",()=>{
+    confirmDlg("Delete shipment?","This shipment record will be removed.",()=>{ DB.shipments=DB.shipments.filter(x=>x.id!==int(b.getAttribute("data-shdel"))); save(); toast(t("deleted")); rerender(); });
+  }));
+};
+function openShipmentForm(sh, presetOrderId){
+  sh=sh||{};
+  const orderOpts = DB.orders.filter(o=>!["Cancelled"].includes(o.status)).map(o=>[o.id,o.orderNo+" · "+o.customerName]);
+  formModal(sh.id?"Edit Shipment":"New Shipment","Manual courier tracking (API sync later)",
+    F.sel("orderId","Order *", orderOpts, sh.orderId||presetOrderId||"") +
+    F.sel("courierName","Courier Company", DB.settings.couriers, sh.courierName||"Steadfast") +
+    F.text("trackingId","Tracking ID", sh.trackingId) +
+    F.date("parcelDate","Parcel Date", sh.parcelDate||todayStr()) +
+    F.num("deliveryCharge","Delivery Charge ৳", sh.deliveryCharge||0) +
+    F.num("codAmount","COD Amount ৳", sh.codAmount!=null?sh.codAmount:"") +
+    F.num("courierPayment","Courier Payment Received ৳", sh.courierPayment||0) +
+    F.sel("status","Delivery Status", COURIER_STATUSES, sh.status||"Pending") +
+    F.date("deliveryDate","Delivery Date", sh.deliveryDate||"") +
+    F.area("notes","Notes", sh.notes,{full:1}),
+  data=>{
+    if(!data.orderId) return fieldError("orderId","Pick an order");
+    const o=orderById(data.orderId);
+    const rec={orderId:int(data.orderId), courierName:data.courierName, trackingId:data.trackingId,
+      parcelDate:data.parcelDate, deliveryCharge:num(data.deliveryCharge),
+      codAmount:data.codAmount===""&&o?orderCod(o):num(data.codAmount), courierPayment:num(data.courierPayment),
+      status:data.status, returnStatus:"", deliveryDate:data.deliveryDate, notes:data.notes};
+    if(sh.id) Object.assign(byId(DB.shipments,sh.id), rec);
+    else { rec.id=nid("shipment"); DB.shipments.push(rec); }
+    return true;
+  });
+}
+
+/* =====================================================================
+   INCOME & EXPENSES
+===================================================================== */
+function moneyView(kind){
+  const isInc = kind==="income";
+  const list=(isInc?DB.income:DB.expenses).slice().sort((a,b)=>b.id-a.id);
+  const total=list.reduce((s,x)=>s+x.amount,0);
+  const rows=list.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.category)+'</td>'+
+    '<td>'+esc(isInc?(x.notes||""):(x.description||""))+'</td><td>'+esc(x.paymentMethod||"")+'</td>'+
+    '<td><b>'+fmt(x.amount)+'</b></td><td><button class="btn small danger" data-mdel="'+x.id+'">Delete</button></td></tr>').join("");
+  return pageHead(t(kind), '<button class="btn" id="mAdd">'+ic(IC.plus,16)+' Add '+(isInc?"Income":"Expense")+'</button>')+
+  '<div class="stat-grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">'+
+    '<div class="stat-tile '+(isInc?"t-green":"t-peach")+'"><div class="lbl">Total '+(isInc?"Income (other)":"Expenses")+'</div><div class="val">'+fmt(total)+'</div></div></div>'+
+  '<div class="card"><p class="sub" style="margin-bottom:10px">'+(isInc
+    ? "Other income besides order payments (order payments are tracked on each order)."
+    : "“Product Purchase” expenses are excluded from P&L automatically — product cost is counted through COGS, so nothing is double-counted.")+'</p>'+
+  (list.length? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>'+(isInc?"Notes":"Description")+'</th><th>Method</th><th>Amount</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : emptyState("Nothing recorded yet",""))+'</div>';
+}
+VIEWS.income = ()=>moneyView("income");
+VIEWS.expenses = ()=>moneyView("expenses");
+function moneyAfter(kind){
+  const isInc = kind==="income";
+  $("#mAdd").addEventListener("click",()=>{
+    formModal(isInc?"Add Income":"Add Expense","",
+      F.sel("category","Category", isInc?DB.settings.incomeCategories:DB.settings.expenseCategories, "") +
+      F.num("amount","Amount ৳ *","",{req:1}) +
+      F.date("date","Date", todayStr()) +
+      F.sel("paymentMethod","Payment Method", DB.settings.paymentMethods, "Cash") +
+      (isInc? F.text("customerName","Customer Name","") + F.area("notes","Notes","",{full:1})
+            : F.text("description","Description *","",{req:1}) + F.sel("campaignId","Related Campaign", [["","— None —"],...DB.campaigns.map(c=>[c.id,c.name])], "")),
+    data=>{
+      if(!(num(data.amount)>0)) return fieldError("amount","Enter a valid amount");
+      if(isInc){ data.id=nid("income"); data.orderId=null; DB.income.push(data); }
+      else { if(!data.description) return fieldError("description","Description is required");
+        data.id=nid("expense"); data.amount=num(data.amount); data.campaignId=data.campaignId?int(data.campaignId):null; data.orderId=null; data.notes=""; DB.expenses.push(data); }
+      if(isInc) data.amount=num(data.amount);
+      return true;
+    });
+  });
+  document.querySelectorAll("[data-mdel]").forEach(b=>b.addEventListener("click",()=>{
+    confirmDlg("Delete entry?","This record will be removed.",()=>{
+      const id=int(b.getAttribute("data-mdel"));
+      if(isInc) DB.income=DB.income.filter(x=>x.id!==id); else DB.expenses=DB.expenses.filter(x=>x.id!==id);
+      save(); toast(t("deleted")); rerender();
+    });
+  }));
+}
+AFTER.income = ()=>moneyAfter("income");
+AFTER.expenses = ()=>moneyAfter("expenses");
+
+/* =====================================================================
+   DUES
+===================================================================== */
+let dueTab="customers";
+VIEWS.dues = function(){
+  let body="";
+  if(dueTab==="customers"){
+    const list=DB.customers.map(c=>({c, tt:customerTotals(c.id)})).filter(x=>x.tt.due>0).sort((a,b)=>b.tt.due-a.tt.due);
+    body = list.length? '<div class="table-wrap"><table><thead><tr><th>Customer</th><th>Total</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+
+      list.map(({c,tt})=>'<tr><td><b>'+esc(c.name)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(c.phone)+'</div></td><td>'+fmt(tt.total)+'</td><td>'+fmt(tt.paid)+'</td><td><b style="color:var(--danger)">'+fmt(tt.due)+'</b></td><td><button class="btn small" data-dpay="'+c.id+'">Collect Payment</button></td></tr>').join("")+'</tbody></table></div>'
+      : emptyState("No customer dues","All customers are paid up.");
+  } else {
+    const list=DB.suppliers.map(s=>({s, tt:supplierTotals(s.id)})).filter(x=>x.tt.due>0).sort((a,b)=>b.tt.due-a.tt.due);
+    body = list.length? '<div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Total Purchase</th><th>Paid</th><th>Due</th><th></th></tr></thead><tbody>'+
+      list.map(({s,tt})=>'<tr><td><b>'+esc(s.name)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(s.contact||"")+'</div></td><td>'+fmt(tt.total)+'</td><td>'+fmt(tt.paid)+'</td><td><b style="color:var(--danger)">'+fmt(tt.due)+'</b></td><td><button class="btn small" data-spay="'+s.id+'">Pay Supplier</button></td></tr>').join("")+'</tbody></table></div>'
+      : emptyState("No supplier dues","All suppliers are paid up.");
+  }
+  const allPays=DB.payments.slice().sort((a,b)=>b.id-a.id).slice(0,40);
+  return pageHead(t("dues"), '<button class="btn" id="dAddPay">'+ic(IC.plus,16)+' Add Payment</button>')+
+  '<div class="pills" style="margin-bottom:14px"><button class="pill'+(dueTab==="customers"?" active":"")+'" data-dtab="customers">Customer Due</button><button class="pill'+(dueTab==="suppliers"?" active":"")+'" data-dtab="suppliers">Supplier Due</button></div>'+
+  '<div class="card" style="margin-bottom:18px">'+body+'</div>'+
+  '<div class="card"><h3 style="margin-bottom:10px">Recent Payments</h3>'+
+  (allPays.length? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Direction</th><th>Related</th><th>Method</th><th>Amount</th><th></th></tr></thead><tbody>'+
+    allPays.map(p=>{
+      const rel = p.orderId? (orderById(p.orderId)?orderById(p.orderId).orderNo:"Order") : p.customerId? (customerById(p.customerId)||{}).name||"" : p.supplierId? (supplierById(p.supplierId)||{}).name||"" : (p.notes||"");
+      return '<tr><td>'+esc(p.date)+'</td><td>'+(p.direction==="in"?"Received":"Paid")+'</td><td>'+esc(rel||"")+'</td><td>'+esc(p.method)+'</td><td><b>'+fmt(p.amount)+'</b></td><td><button class="btn small danger" data-pdel="'+p.id+'">Delete</button></td></tr>';
+    }).join("")+'</tbody></table></div>' : emptyState("No payments yet",""))+'</div>';
+};
+AFTER.dues = function(){
+  document.querySelectorAll("[data-dtab]").forEach(b=>b.addEventListener("click",()=>{ dueTab=b.getAttribute("data-dtab"); rerender(); }));
+  $("#dAddPay").addEventListener("click",()=>openPaymentForm({}));
+  document.querySelectorAll("[data-dpay]").forEach(b=>b.addEventListener("click",()=>{
+    const c=customerById(b.getAttribute("data-dpay"));
+    const dueOrder=DB.orders.filter(o=>o.customerId===c.id && orderDue(o)>0).sort((a,b)=>a.id-b.id)[0];
+    openPaymentForm({customerId:c.id, orderId:dueOrder?dueOrder.id:"", amount:dueOrder?orderDue(dueOrder):customerTotals(c.id).due});
+  }));
+  document.querySelectorAll("[data-spay]").forEach(b=>b.addEventListener("click",()=>{
+    const s=supplierById(b.getAttribute("data-spay"));
+    openPaymentForm({supplierId:s.id, direction:"out", amount:supplierTotals(s.id).due});
+  }));
+  document.querySelectorAll("[data-pdel]").forEach(b=>b.addEventListener("click",()=>{
+    confirmDlg("Delete payment?","This payment record will be removed and dues will change.",()=>{ DB.payments=DB.payments.filter(x=>x.id!==int(b.getAttribute("data-pdel"))); save(); toast(t("deleted")); rerender(); });
+  }));
+};
+
+/* =====================================================================
+   REPORTS
+===================================================================== */
+let repRangeKey="month", repCustom=null;
+function tableHTML(headers, rows){
+  if(!rows.length) return '<p class="toolbar-note">No data in this period.</p>';
+  return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join("")+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+VIEWS.reports = function(){
+  const r=rangeFor(repRangeKey, repCustom);
+  const pnl=profitLoss(r);
+  const osInRange=DB.orders.filter(o=>inRange(o.orderDate,r));
+  // daily sales (last 14 rows of the range, newest first)
+  const byDay={};
+  osInRange.filter(ACTIVE_SALES_STATUSES).forEach(o=>{ byDay[o.orderDate]=(byDay[o.orderDate]||0)+orderTotal(o); });
+  const dailyRows=Object.keys(byDay).sort().reverse().slice(0,31).map(d=>[esc(d), fmt(byDay[d])]);
+  // product-wise
+  const byProd={};
+  osInRange.filter(ACTIVE_SALES_STATUSES).forEach(o=>o.items.forEach(i=>{ const k=i.productName; byProd[k]=byProd[k]||{qty:0,rev:0,cost:0}; byProd[k].qty+=i.quantity; byProd[k].rev+=i.quantity*i.sellingPrice; byProd[k].cost+=i.quantity*i.purchasePrice; }));
+  const prodRows=Object.entries(byProd).sort((a,b)=>b[1].rev-a[1].rev).map(([k,v])=>[esc(k), v.qty, fmt(v.rev), fmt(v.rev-v.cost)]);
+  // category-wise
+  const byCat={};
+  osInRange.filter(ACTIVE_SALES_STATUSES).forEach(o=>o.items.forEach(i=>{ const p=productById(i.productId); const k=p?p.category:"(deleted product)"; byCat[k]=(byCat[k]||0)+i.quantity*i.sellingPrice; }));
+  const catRows=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k), fmt(v)]);
+  // status report
+  const statusRows=ORDER_STATUSES.map(s=>[esc(s), osInRange.filter(o=>o.status===s).length]).filter(([,n])=>n>0);
+  // income / expense by category
+  const incCat={}; DB.income.filter(i=>inRange(i.date,r)).forEach(i=>{ incCat[i.category]=(incCat[i.category]||0)+i.amount; });
+  const payIn = DB.payments.filter(p=>p.direction==="in"&&inRange(p.date,r)).reduce((s,p)=>s+p.amount,0);
+  const incRows=[["Order payments received", fmt(payIn)], ...Object.entries(incCat).map(([k,v])=>[esc(k), fmt(v)])];
+  const expCat={}; DB.expenses.filter(e=>inRange(e.date,r)).forEach(e=>{ expCat[e.category]=(expCat[e.category]||0)+e.amount; });
+  const expRows=Object.entries(expCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k), fmt(v)]);
+  // inventory report
+  const invRows=DB.products.map(p=>{ const s=stockOf(p.id); return [esc(p.name), s.onHand, s.reserved, "<b>"+s.available+"</b>", fmt(s.available*p.purchasePrice)]; });
+  // dues reports
+  const cdRows=DB.customers.map(c=>({c,tt:customerTotals(c.id)})).filter(x=>x.tt.due>0).map(({c,tt})=>[esc(c.name), fmt(tt.total), fmt(tt.paid), "<b>"+fmt(tt.due)+"</b>"]);
+  const sdRows=DB.suppliers.map(s=>({s,tt:supplierTotals(s.id)})).filter(x=>x.tt.due>0).map(({s,tt})=>[esc(s.name), fmt(tt.total), fmt(tt.paid), "<b>"+fmt(tt.due)+"</b>"]);
+  // courier report
+  const byCourier={};
+  DB.shipments.forEach(sh=>{ const k=sh.courierName; byCourier[k]=byCourier[k]||{n:0,cod:0,paid:0}; byCourier[k].n++; byCourier[k].cod+=sh.codAmount||0; byCourier[k].paid+=sh.courierPayment||0; });
+  const courRows=Object.entries(byCourier).map(([k,v])=>[esc(k), v.n, fmt(v.cod), fmt(v.paid), fmt(v.cod-v.paid)]);
+  // campaign report
+  const campRows=DB.campaigns.map(c=>{ const m=campaignMetrics(c); return [esc(c.name), fmt(c.adSpend), c.totalMessages, fmt(m.cpo), m.roas.toFixed(2)+"x", fmt(m.profit)]; });
+  return pageHead(t("reports"), "")+
+  '<div class="pills" style="margin-bottom:16px">'+RANGE_KEYS.map(([k,l])=>'<button class="pill'+(repRangeKey===k?" active":"")+'" data-rrange="'+k+'">'+l+'</button>').join("")+
+    (repRangeKey==="custom"?'<span style="align-self:center;font-size:13px"><input type="date" id="rFrom" value="'+r.start+'"> → <input type="date" id="rTo" value="'+r.end+'"> <button class="btn small" id="rApply">Apply</button></span>':"")+'</div>'+
+  '<div class="card report-sec"><h3>Profit & Loss — '+r.start+' → '+r.end+'</h3>'+
+    '<div class="pnl-row"><span>Net Sales (excl. cancelled/returned, after discount)</span><b>'+fmt(pnl.netSales)+'</b></div>'+
+    '<div class="pnl-row"><span>Cost of Goods Sold (purchase-price snapshots)</span><b>−'+fmt(pnl.cogs)+'</b></div>'+
+    '<div class="pnl-row"><span>Facebook Boosting (ad spend)</span><b>−'+fmt(pnl.adSpend)+'</b></div>'+
+    '<div class="pnl-row"><span>Other Business Expenses</span><b>−'+fmt(pnl.otherExpenses)+'</b></div>'+
+    '<div class="pnl-row total"><span>Net Profit</span><span>'+fmt(pnl.netProfit)+'</span></div>'+
+    '<div class="pnl-row"><span>Actual Cash Collected (payments + other income)</span><b>'+fmt(pnl.cashCollection)+'</b></div>'+
+    '<p class="toolbar-note" style="margin-top:8px">Sales revenue and cash collection are reported separately, as required. Advance payments are never double-counted as sales.</p></div>'+
+  '<div class="card report-sec"><h3>Daily Sales Report</h3>'+tableHTML(["Date","Net Sales"], dailyRows)+'</div>'+
+  '<div class="card report-sec"><h3>Product-wise Sales & Best Sellers</h3>'+tableHTML(["Product","Qty Sold","Revenue","Gross Profit"], prodRows)+'</div>'+
+  '<div class="card report-sec"><h3>Category-wise Sales</h3>'+tableHTML(["Category","Revenue"], catRows)+'</div>'+
+  '<div class="card report-sec"><h3>Order Status Report</h3>'+tableHTML(["Status","Orders"], statusRows)+'</div>'+
+  '<div class="card report-sec"><h3>Income Report</h3>'+tableHTML(["Source","Amount"], incRows)+'</div>'+
+  '<div class="card report-sec"><h3>Expense Report</h3>'+tableHTML(["Category","Amount"], expRows)+'</div>'+
+  '<div class="card report-sec"><h3>Inventory Report (current)</h3>'+tableHTML(["Product","On Hand","Reserved","Available","Stock Value (cost)"], invRows)+'</div>'+
+  '<div class="card report-sec"><h3>Customer Due Report</h3>'+tableHTML(["Customer","Total","Paid","Due"], cdRows)+'</div>'+
+  '<div class="card report-sec"><h3>Supplier Due Report</h3>'+tableHTML(["Supplier","Total","Paid","Due"], sdRows)+'</div>'+
+  '<div class="card report-sec"><h3>Courier Report</h3>'+tableHTML(["Courier","Parcels","COD","Paid to Us","Pending"], courRows)+'</div>'+
+  '<div class="card report-sec"><h3>Campaign Performance Report</h3>'+tableHTML(["Campaign","Ad Spend","Messages","Cost/Order","ROAS","Est. Profit"], campRows)+'</div>'+
+  '<p class="toolbar-note">Tip: use your browser\'s Print (Ctrl/Cmd+P) on any report, or copy a table into Excel. CSV export: select a table and paste into a spreadsheet.</p>';
+};
+AFTER.reports = function(){
+  document.querySelectorAll("[data-rrange]").forEach(b=>b.addEventListener("click",()=>{ repRangeKey=b.getAttribute("data-rrange"); rerender(); }));
+  const ap=$("#rApply"); if(ap) ap.addEventListener("click",()=>{ repCustom={start:$("#rFrom").value||todayStr(), end:$("#rTo").value||todayStr()}; rerender(); });
+};
+
+/* =====================================================================
+   SETTINGS — custom lists, staff, sample data
+===================================================================== */
+function listManager(title, key){
+  const items=DB.settings[key];
+  return '<div class="list-manager"><h4>'+esc(title)+'</h4><div class="tagrow">'+
+    items.map((it,i)=>'<span class="tag">'+esc(it)+'<button data-lren="'+key+':'+i+'" title="Rename">✎</button><button data-ldel="'+key+':'+i+'" title="Delete">×</button></span>').join("")+
+    '</div><div class="addrow"><input id="ladd-'+key+'" placeholder="Add new…"><button class="btn small" data-ladd="'+key+'">Add</button></div></div>';
+}
+VIEWS.settings = function(){
+  const users=DB.users.map(u=>'<tr><td><b>'+esc(u.name)+'</b></td><td>'+esc(u.role)+'</td><td>'+(u.id===1?"—":'<button class="btn small danger" data-udel="'+u.id+'">Remove</button>')+'</td></tr>').join("");
+  return pageHead(t("settings"), "")+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:12px">Business</h3><div class="f-grid">'+
+    '<div class="field"><label>Business Name</label><input id="setBiz" value="'+esc(DB.settings.businessName)+'"></div>'+
+    '<div class="field"><label>Admin Display Name</label><input id="setAdmin" value="'+esc(DB.settings.adminName)+'"></div>'+
+    '<div class="field"><label>Language / ভাষা</label><select id="setLang"><option value="en"'+(LANG==="en"?" selected":"")+'>English</option><option value="bn"'+(LANG==="bn"?" selected":"")+'>বাংলা</option></select></div>'+
+    '<div class="field"><label>New Login Passcode (blank = keep)</label><input id="setPass" type="password" placeholder="••••"></div>'+
+  '</div><div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="setSave">Save Settings</button></div></div>'+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">Custom Lists</h3><p class="sub" style="margin-bottom:14px">Everything here is custom-addable. New items appear instantly in the related forms. Renaming a list item does not rewrite old records.</p>'+
+    listManager("Product Categories","productCategories")+
+    listManager("Courier Companies","couriers")+
+    listManager("Payment Methods","paymentMethods")+
+    listManager("Income Categories","incomeCategories")+
+    listManager("Expense Categories","expenseCategories")+
+    listManager("Customer Categories","customerCategories")+
+  '</div>'+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:10px">Staff / Users</h3>'+
+    '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Role</th><th></th></tr></thead><tbody>'+users+'</tbody></table></div>'+
+    '<div class="addrow" style="margin-top:12px"><input id="uName" placeholder="Staff name"><input id="uPass" placeholder="Passcode" style="flex:.6"><select id="uRole" style="padding:9px;border:1.5px solid var(--line);border-radius:10px"><option>Manager</option><option>Staff</option><option>Owner</option></select><button class="btn small" id="uAdd">Add User</button></div>'+
+    '<p class="toolbar-note" style="margin-top:8px">The web edition uses one shared device login (Owner). Staff accounts are kept here for records; per-role permissions are enforced in the Android app.</p></div>'+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:8px">Sample Data</h3>'+
+    '<p class="sub" style="margin-bottom:12px">The demo dataset (baby products, customers, orders, a campaign) makes every screen come alive. It can be removed exactly — demo products start with “DEMO-” and demo customers use 01700000… numbers.</p>'+
+    (DB.settings.seedLoaded? '<button class="btn danger" id="seedRemove">Remove Sample Data</button>' : '<button class="btn" id="seedLoad">Load Sample Data</button>')+'</div>'+
+  '<div class="card"><h3 style="margin-bottom:8px">Danger Zone</h3><p class="sub" style="margin-bottom:12px">Erase everything stored in this browser and start fresh.</p>'+
+    '<button class="btn danger" id="wipeAll">Erase All Data</button></div>';
+};
+AFTER.settings = function(){
+  $("#setSave").addEventListener("click",()=>{
+    DB.settings.businessName=$("#setBiz").value.trim()||"Bilizza";
+    DB.settings.adminName=$("#setAdmin").value.trim()||"Admin";
+    const np=$("#setPass").value.trim();
+    if(np){ DB.users[0].passcode=np; }
+    save(); setLang($("#setLang").value); toast(t("saved"));
+  });
+  document.querySelectorAll("[data-ladd]").forEach(b=>b.addEventListener("click",()=>{
+    const key=b.getAttribute("data-ladd"); const inp=$("#ladd-"+key); const v=inp.value.trim();
+    if(!v) return;
+    if(DB.settings[key].includes(v)){ toast("Already exists"); return; }
+    DB.settings[key].push(v); save(); toast(t("saved")); rerender();
+  }));
+  document.querySelectorAll("[data-ldel]").forEach(b=>b.addEventListener("click",()=>{
+    const [key,idx]=b.getAttribute("data-ldel").split(":");
+    const name=DB.settings[key][int(idx)];
+    confirmDlg("Remove “"+name+"”?","Existing records that use it keep their value; it just won't be offered in forms anymore.",()=>{
+      DB.settings[key].splice(int(idx),1); save(); toast(t("deleted")); rerender();
+    });
+  }));
+  document.querySelectorAll("[data-lren]").forEach(b=>b.addEventListener("click",()=>{
+    const [key,idx]=b.getAttribute("data-lren").split(":");
+    const old=DB.settings[key][int(idx)];
+    openModal('<h3>Rename</h3><form id="renForm"><div class="field" style="margin-top:10px"><label>New name</label><input name="nv" value="'+esc(old)+'"></div>'+
+    '<div class="modal-actions"><button type="button" class="btn gray" onclick="closeModal()">Cancel</button><button class="btn" type="submit">Rename</button></div></form>');
+    $("#renForm").addEventListener("submit",e=>{ e.preventDefault(); const v=new FormData(e.target).get("nv").trim(); if(!v) return;
+      DB.settings[key][int(idx)]=v; save(); closeModal(); toast(t("saved")); rerender(); });
+  }));
+  $("#uAdd").addEventListener("click",()=>{
+    const n=$("#uName").value.trim(), p=$("#uPass").value.trim(), r=$("#uRole").value;
+    if(!n||!p){ toast("Name and passcode required"); return; }
+    DB.users.push({id:nid("user"), name:n, role:r, passcode:p}); save(); toast(t("saved")); rerender();
+  });
+  document.querySelectorAll("[data-udel]").forEach(b=>b.addEventListener("click",()=>{
+    confirmDlg("Remove user?","This staff account will be removed.",()=>{ DB.users=DB.users.filter(u=>u.id!==int(b.getAttribute("data-udel"))); save(); toast(t("deleted")); rerender(); });
+  }));
+  const sl=$("#seedLoad"); if(sl) sl.addEventListener("click",()=>{ seedData(); toast(t("saved")); rerender(); });
+  const sr=$("#seedRemove"); if(sr) sr.addEventListener("click",()=>confirmDlg("Remove sample data?","All demo products, customers, orders, the campaign and sample income/expenses will be removed.",()=>{ removeSeed(); toast(t("deleted")); rerender(); }));
+  $("#wipeAll").addEventListener("click",()=>confirmDlg("Erase ALL data?","Every record stored in this browser will be permanently deleted.",()=>{ localStorage.removeItem(LS_KEY); location.reload(); }));
+};
+
+/* =====================================================================
+   LOGIN & BOOT
+===================================================================== */
+function applyI18nStatic(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent=t(el.getAttribute("data-i18n")); });
+}
+function tryLogin(){
+  const name=$("#loginName").value.trim(), pass=$("#loginPass").value;
+  const u=DB.users.find(x=>x.name.toLowerCase()===name.toLowerCase() && x.passcode===pass) || DB.users.find(x=>x.passcode===pass && name==="");
+  if(u){
+    sessionStorage.setItem("bilizza_session", u.name);
+    DB.settings.adminName = u.name==="Admin" ? DB.settings.adminName : u.name;
+    $("#login").style.display="none"; $("#app").classList.add("on");
+    go("dashboard");
+  } else {
+    $("#loginErr").textContent = LANG==="bn" ? "নাম বা পাসকোড ভুল হয়েছে" : "Wrong name or passcode";
+  }
+}
+function boot(){
+  LANG = DB.settings.language || "en";
+  $("#loginName").value = DB.users[0].name;
+  $("#loginName").placeholder = "Name";
+  $("#loginPass").placeholder = LANG==="bn" ? "পাসকোড" : "Passcode";
+  $("#loginHint").innerHTML = "Demo login — Name: <b>"+esc(DB.users[0].name)+"</b> · Passcode: <b>"+esc(DB.users[0].passcode)+"</b><br>Change it later in Settings.";
+  applyI18nStatic();
+  $("#loginBtn").addEventListener("click", tryLogin);
+  $("#loginPass").addEventListener("keydown", e=>{ if(e.key==="Enter") tryLogin(); });
+  if(!DB.settings.seedLoaded && DB.products.length===0 && !localStorage.getItem("bilizza_seeded_once")){
+    seedData(); localStorage.setItem("bilizza_seeded_once","1");
+  }
+  if(sessionStorage.getItem("bilizza_session")){
+    $("#login").style.display="none"; $("#app").classList.add("on");
+    go("dashboard");
+  }
+}
+document.addEventListener("DOMContentLoaded", boot);
+</script>
+</body>
+</html>
