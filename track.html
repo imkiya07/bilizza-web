@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bilizza — অর্ডার ট্র্যাকিং</title>
+<style>
+:root{
+  --blue:#1B9BD8; --blue2:#1E8FE0; --blue-dark:#0D7CB5; --ink:#1C2B36;
+  --muted:#6B7F8D; --line:#DCEBF4; --success:#2FA84F; --danger:#E5534B; --warn:#F0A020;
+  --shadow:0 6px 24px rgba(13,60,90,.10); --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Bengali",sans-serif;
+  color:var(--ink); min-height:100vh; padding:22px 14px 40px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 2px, transparent 2px 16px),
+    linear-gradient(135deg,#CDEBF9 0%, #E4F4FD 45%, #F2FAFF 100%);
+  background-attachment:fixed;
+}
+.wrap{max-width:520px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:11px;justify-content:center;margin:8px 0 18px}
+.logo-tile{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#2FB3EC,#1273B8);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:24px;
+  box-shadow:0 4px 12px rgba(27,155,216,.45)}
+.brand b{font-size:21px}
+.brand span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 20px;margin-bottom:16px}
+.card h1{font-size:20px;margin-bottom:4px}
+.card .sub{color:var(--muted);font-size:13.5px;line-height:1.6}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:14px}
+.kv div span{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.kv div b{font-size:15px}
+.status-big{display:inline-block;padding:6px 16px;border-radius:999px;font-weight:800;font-size:15px;margin-top:10px}
+/* timeline */
+.tl{margin-top:20px}
+.tl-step{display:flex;gap:13px;position:relative;padding-bottom:24px}
+.tl-step:last-child{padding-bottom:2px}
+.tl-step::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:3px;border-radius:3px;background:#E1EEF6}
+.tl-step:last-child::before{display:none}
+.tl-step.done::before{background:var(--success)}
+.tl-dot{width:29px;height:29px;border-radius:50%;background:#E1EEF6;color:#8AA5B5;flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;z-index:1}
+.tl-step.done .tl-dot{background:var(--success);color:#fff}
+.tl-step.now .tl-dot{background:var(--blue);color:#fff;box-shadow:0 0 0 5px rgba(27,155,216,.18)}
+.tl-txt b{font-size:15px;display:block}
+.tl-txt span{font-size:12.5px;color:var(--muted)}
+.tl-step:not(.done):not(.now) .tl-txt{opacity:.55}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:12px;
+  padding:13px 18px;font-size:15.5px;font-weight:700;background:#22B358;color:#fff;text-decoration:none;width:100%;
+  box-shadow:0 4px 12px rgba(34,179,88,.3);cursor:pointer}
+.btn.blue{background:var(--blue);box-shadow:0 4px 12px rgba(27,155,216,.35)}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#41586A;margin-bottom:5px}
+.field{margin-bottom:12px}
+.field input{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:11px;background:#FBFDFE;font-size:15.5px;font-family:inherit}
+.err{background:#FDECEA;color:#B3261E;border-radius:11px;padding:12px 14px;font-size:14px;line-height:1.6}
+.loading{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo-tile">B</div>
+    <div><b>Bilizza</b><span>অর্ডার ট্র্যাকিং</span></div>
+  </div>
+
+  <div id="app"><div class="card"><div class="loading">আপনার অর্ডারের তথ্য আনা হচ্ছে… ⏳</div></div></div>
+
+  <p class="foot">Bilizza — বাচ্চাদের পণ্যের বিশ্বস্ত ঠিকানা 💙</p>
+</div>
+
+<script>
+"use strict";
+/* Bilizza customer tracking — bridge (Apps Script) theke live status pore.
+   Bridge URL ekhanei ek jaygay ache; panel-er Settings-e URL bodlale ekhaneo bodlate hobe. */
+var BRIDGE_URL = "https://script.google.com/macros/s/AKfycbwXsah2NXDWppsHUyJV1sEafpqHQhcZEg4nW1i0HadwtTpH0KqSwLB8NdivEqZXK8Vcjg/exec";
+var SHOP_WHATSAPP = "https://wa.me/8801749301714";
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function qs(name){ var m = new RegExp("[?&]"+name+"=([^&]*)").exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g," ")) : ""; }
+
+var STEPS = [
+  {label:"অর্ডার কনফার্ম হয়েছে", desc:"আপনার অর্ডারটি আমরা পেয়েছি ও নিশ্চিত করেছি"},
+  {label:"কুরিয়ারে পাঠানো হয়েছে", desc:"পার্সেলটি কুরিয়ার কোম্পানির হাতে দেওয়া হয়েছে"},
+  {label:"ডেলিভারির পথে আছে", desc:"পার্সেলটি আপনার এলাকার দিকে আসছে"},
+  {label:"ডেলিভারি সম্পন্ন হয়েছে", desc:"পার্সেলটি সফলভাবে পৌঁছে গেছে 🎉"}
+];
+/* Panel-er order status -> timeline step index */
+function stepFor(status){
+  switch(String(status||"")){
+    case "New": return 0;
+    case "Confirmed": case "Processing": return 0;
+    case "Ready to Ship": case "Shipped": return 1;
+    case "Out for delivery": return 2;
+    case "Delivered": return 3;
+    default: return 0;
+  }
+}
+function statusColor(status){
+  if(status==="Delivered") return "background:#E4F6E9;color:#1E7A38";
+  if(status==="Cancelled") return "background:#FDECEA;color:#B3261E";
+  if(status==="Returned") return "background:#EEF2F5;color:#54687A";
+  return "background:#E3F1FB;color:#0D7CB5";
+}
+function statusBn(status){
+  var map = {"New":"অর্ডার পেয়েছি","Confirmed":"কনফার্ম হয়েছে","Processing":"প্রস্তুত হচ্ছে",
+    "Ready to Ship":"কুরিয়ারে দেওয়ার জন্য তৈরি","Shipped":"কুরিয়ারে পাঠানো হয়েছে",
+    "Out for delivery":"ডেলিভারির পথে","Delivered":"ডেলিভারি সম্পন্ন","Cancelled":"বাতিল হয়েছে",
+    "Returned":"ফেরত এসেছে","Exchanged":"বদলি করা হয়েছে"};
+  return map[status] || status || "";
+}
+
+function showForm(msg){
+  document.getElementById("app").innerHTML =
+    '<div class="card"><h1>অর্ডার ট্র্যাক করুন 🔍</h1>'+
+    '<p class="sub">আপনার অর্ডার নম্বর (যেমন BLZ-00001) আর অর্ডারের সময় দেওয়া মোবাইল নম্বরটি লিখুন।</p>'+
+    (msg ? '<div class="err" style="margin-top:12px">'+esc(msg)+'</div>' : "")+
+    '<form id="tForm" style="margin-top:16px">'+
+    '<div class="field"><label>অর্ডার নম্বর</label><input id="tId" placeholder="BLZ-00001" value="'+esc(qs("id"))+'"></div>'+
+    '<div class="field"><label>মোবাইল নম্বর</label><input id="tPhone" inputmode="tel" placeholder="01XXXXXXXXX" value="'+esc(qs("phone"))+'"></div>'+
+    '<button class="btn blue" type="submit">ট্র্যাক করুন</button></form></div>';
+  document.getElementById("tForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var id = document.getElementById("tId").value.trim();
+    var ph = document.getElementById("tPhone").value.trim();
+    if(!id || !ph){ showForm("অর্ডার নম্বর আর মোবাইল নম্বর দুটোই লিখুন।"); return; }
+    history.replaceState(null, "", "?id="+encodeURIComponent(id)+"&phone="+encodeURIComponent(ph));
+    load(id, ph);
+  });
+}
+
+function showResult(d){
+  var status = d.status || "";
+  var special = (status==="Cancelled" || status==="Returned");
+  var cur = stepFor(status);
+  var tl = "";
+  if(!special){
+    tl = '<div class="tl">'+STEPS.map(function(s, i){
+      var cls = i < cur ? "done" : (i === cur ? (status==="Delivered" ? "done" : "now") : "");
+      var mark = (i < cur || status==="Delivered" && i<=cur) ? "✓" : String(i+1);
+      return '<div class="tl-step '+cls+'"><div class="tl-dot">'+mark+'</div><div class="tl-txt"><b>'+s.label+'</b><span>'+s.desc+'</span></div></div>';
+    }).join("")+'</div>';
+  }
+  document.getElementById("app").innerHTML =
+    '<div class="card"><h1>আসসালামু আলাইকুম, '+esc(d.customerName || "সম্মানিত কাস্টমার")+' 👋</h1>'+
+    '<p class="sub">আপনার অর্ডার <b>'+esc(qs("id"))+'</b>-এর বর্তমান অবস্থা:</p>'+
+    '<span class="status-big" style="'+statusColor(status)+'">'+esc(statusBn(status))+'</span>'+
+    tl+
+    '<div class="kv">'+
+      '<div><span>কুরিয়ার</span><b>'+esc(d.courier || "—")+'</b></div>'+
+      '<div><span>ট্র্যাকিং কোড</span><b>'+esc(d.trackingCode || "—")+'</b></div>'+
+      '<div><span>সর্বশেষ আপডেট</span><b>'+esc(String(d.updatedAt || "").slice(0,10) || "—")+'</b></div>'+
+      '<div><span>অর্ডার নম্বর</span><b>'+esc(qs("id"))+'</b></div>'+
+    '</div></div>'+
+    '<div class="card"><h1 style="font-size:17px">কোনো সাহায্য লাগবে?</h1>'+
+    '<p class="sub" style="margin-bottom:14px">অর্ডার নিয়ে যেকোনো প্রশ্নে আমাদের WhatsApp-এ মেসেজ করুন — আমরা দ্রুত উত্তর দেব ইনশাআল্লাহ।</p>'+
+    '<a class="btn" target="_blank" rel="noopener" href="'+SHOP_WHATSAPP+'?text='+encodeURIComponent("আসসালামু আলাইকুম, আমার অর্ডার "+qs("id")+" সম্পর্কে জানতে চাই")+'">💬 WhatsApp-এ মেসেজ করুন</a></div>';
+}
+
+function load(id, phone){
+  document.getElementById("app").innerHTML = '<div class="card"><div class="loading">আপনার অর্ডারের তথ্য আনা হচ্ছে… ⏳</div></div>';
+  fetch(BRIDGE_URL+"?type=track&id="+encodeURIComponent(id)+"&phone="+encodeURIComponent(phone))
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(j && j.ok && j.found) showResult(j);
+      else showForm("দুঃখিত, এই অর্ডার নম্বর আর মোবাইল নম্বর দিয়ে কোনো অর্ডার পাওয়া যায়নি। নম্বর দুটো ঠিক আছে কিনা দেখে আবার চেষ্টা করুন, অথবা WhatsApp-এ আমাদের জানান।");
+    })
+    .catch(function(){
+      showForm("সার্ভারে সংযোগ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
+    });
+}
+
+(function(){
+  var id = qs("id"), phone = qs("phone");
+  if(id && phone) load(id, phone); else showForm("");
+})();
+</script>
+</body>
+</html>

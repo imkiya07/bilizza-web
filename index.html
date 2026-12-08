@@ -173,6 +173,18 @@ tr:hover td{background:#F7FCFF}
 .pnl-row{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #EEF5FA;font-size:15px}
 .pnl-row.total{font-weight:800;font-size:17px;border-bottom:none;color:var(--blue-dark)}
 
+/* ---------- inbox / parcel label (v3 features) ---------- */
+.conv-item{display:block;width:100%;padding:12px 14px;border:none;border-bottom:1px solid #EEF5FA;background:none;cursor:pointer;text-align:left}
+.conv-item:hover{background:#F7FCFF}
+.conv-item.active{background:#E3F1FB}
+.msg-row{display:flex;margin:6px 0}
+.msg-bub{max-width:78%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.msg-in{background:#EFF7FC;border:1px solid var(--line)}
+.msg-out{background:var(--blue);color:#fff;margin-left:auto}
+.parcel-label{width:4in;max-width:100%;border:2.5px solid #111;border-radius:8px;padding:20px 18px;font-family:Arial,sans-serif;color:#000;background:#fff;margin:0 auto}
+@media print{ #printArea .parcel-label{width:4in;height:6in;max-width:none} }
+@media(max-width:900px){ .inbox-grid{grid-template-columns:1fr!important} }
+
 /* ---------- invoice print ---------- */
 #printArea{display:none}
 @media print{
@@ -253,8 +265,8 @@ const DISTRICTS = ["Dhaka","Gazipur","Narayanganj","Chattogram","Cox's Bazar","C
 
 /* ---------- i18n (main UI labels) ---------- */
 const I18N = {
-  en:{dashboard:"Dashboard",customers:"Customers",orders:"Orders",weborders:"Website Orders",products:"Products",messages:"Messages",inventory:"Inventory",suppliers:"Suppliers",purchases:"Purchases",boosting:"Boosting",couriers:"Couriers",income:"Income",expenses:"Expenses",dues:"Customer & Supplier Due",reports:"Reports",settings:"Settings",operations:"Operations",finance:"Finance",home:"Home",more:"More",newOrder:"+ New Order",welcome:"Welcome to",hi:"Hi",loginSub:"Business Manager — sign in to continue",loginBtn:"Login",saved:"Saved",deleted:"Deleted",logout:"Logout"},
-  bn:{dashboard:"ড্যাশবোর্ড",customers:"কাস্টমার",orders:"অর্ডার",weborders:"ওয়েবসাইট অর্ডার",products:"প্রোডাক্ট",messages:"মেসেজ",inventory:"ইনভেন্টরি",suppliers:"সাপ্লায়ার",purchases:"ক্রয়",boosting:"বুস্টিং",couriers:"কুরিয়ার",income:"আয়",expenses:"খরচ",dues:"কাস্টমার ও সাপ্লায়ার বকেয়া",reports:"রিপোর্ট",settings:"সেটিংস",operations:"অপারেশনস",finance:"ফাইন্যান্স",home:"হোম",more:"আরও",newOrder:"+ নতুন অর্ডার",welcome:"স্বাগতম",hi:"হাই",loginSub:"বিজনেস ম্যানেজার — চালিয়ে যেতে লগইন করুন",loginBtn:"লগইন",saved:"সেভ হয়েছে",deleted:"মুছে ফেলা হয়েছে",logout:"লগআউট"}
+  en:{dashboard:"Dashboard",customers:"Customers",orders:"Orders",weborders:"Website Orders",products:"Products",messages:"Messages",inventory:"Inventory",suppliers:"Suppliers",purchases:"Purchases",boosting:"Boosting",followup:"Follow-up",inbox:"Inbox",dailyreport:"Daily Report",couriers:"Couriers",income:"Income",expenses:"Expenses",dues:"Customer & Supplier Due",reports:"Reports",settings:"Settings",operations:"Operations",finance:"Finance",home:"Home",more:"More",newOrder:"+ New Order",welcome:"Welcome to",hi:"Hi",loginSub:"Business Manager — sign in to continue",loginBtn:"Login",saved:"Saved",deleted:"Deleted",logout:"Logout"},
+  bn:{dashboard:"ড্যাশবোর্ড",customers:"কাস্টমার",orders:"অর্ডার",weborders:"ওয়েবসাইট অর্ডার",products:"প্রোডাক্ট",messages:"মেসেজ",inventory:"ইনভেন্টরি",suppliers:"সাপ্লায়ার",purchases:"ক্রয়",boosting:"বুস্টিং",followup:"ফলো-আপ",inbox:"ইনবক্স",dailyreport:"দৈনিক রিপোর্ট",couriers:"কুরিয়ার",income:"আয়",expenses:"খরচ",dues:"কাস্টমার ও সাপ্লায়ার বকেয়া",reports:"রিপোর্ট",settings:"সেটিংস",operations:"অপারেশনস",finance:"ফাইন্যান্স",home:"হোম",more:"আরও",newOrder:"+ নতুন অর্ডার",welcome:"স্বাগতম",hi:"হাই",loginSub:"বিজনেস ম্যানেজার — চালিয়ে যেতে লগইন করুন",loginBtn:"লগইন",saved:"সেভ হয়েছে",deleted:"মুছে ফেলা হয়েছে",logout:"লগআউট"}
 };
 let LANG = "en";
 const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
@@ -288,7 +300,12 @@ function defaultState(){
       incomeCategories:["Product Sales","Delivery Charge Collected","Advance Payment","Customer Due Collection","Other Income"],
       expenseCategories:["Product Purchase","Facebook Boosting","Courier Expense","Packaging Cost","Staff Salary","Office Rent","Electricity Bill","Internet Bill","Return Loss","Damaged Product Loss","Other Expense"],
       customerCategories:["New Customer","Interested","Order Confirmed","Follow-up Needed","No Response","Regular Customer","VIP Customer","Inactive Customer"],
-      wooBridgeUrl:"https://script.google.com/macros/s/AKfycbwXsah2NXDWppsHUyJV1sEafpqHQhcZEg4nW1i0HadwtTpH0KqSwLB8NdivEqZXK8Vcjg/exec", wooSheetUrl:"https://docs.google.com/spreadsheets/d/1F8evJQAuenilYz2kFllM5cb6yets293UYppYEjT9VWs/edit", wooImportedIds:[], wooLastRows:[], wooLastSync:"", usdRate:122
+      wooBridgeUrl:"https://script.google.com/macros/s/AKfycbwXsah2NXDWppsHUyJV1sEafpqHQhcZEg4nW1i0HadwtTpH0KqSwLB8NdivEqZXK8Vcjg/exec", wooSheetUrl:"https://docs.google.com/spreadsheets/d/1F8evJQAuenilYz2kFllM5cb6yets293UYppYEjT9VWs/edit", wooImportedIds:[], wooLastRows:[], wooLastSync:"", usdRate:122,
+      lowStockThreshold:5, followupDone:{},
+      steadfastKey:"", steadfastSecret:"",
+      smsProvider:"Greenweb", smsToken:"", smsSenderId:"", smsOnConfirm:false, smsOnDelivered:false,
+      smsTplConfirm:"প্রিয় {name}, আপনার Bilizza অর্ডার {orderId} কনফার্ম হয়েছে। মোট {amount} টাকা (ক্যাশ অন ডেলিভারি)। ধন্যবাদ!",
+      smsTplDelivered:"প্রিয় {name}, আপনার Bilizza অর্ডার {orderId} ডেলিভারি সম্পন্ন হয়েছে। আমাদের সাথে কেনাকাটার জন্য ধন্যবাদ!"
     },
     users:[{id:1,name:"Admin",role:"Owner",passcode:"1234"}],
     customers:[], messageLogs:[], products:[], variants:[], stockMovements:[],
@@ -675,6 +692,109 @@ function wireWooGuide(){
   }));
 }
 
+/* =====================================================================
+   BRIDGE v3 HELPERS — tracking sync, Steadfast, SMS, labels, follow-up
+   Panel -> bridge POSTs are JSON sent as text/plain (Apps Script has no
+   CORS preflight support); the bridge routes on the body's "action".
+===================================================================== */
+function bridgePost(obj){
+  const url=(DB.settings.wooBridgeUrl||"").trim();
+  if(!url) return Promise.reject(new Error("Bridge URL সেট করা হয়নি"));
+  return fetch(url,{method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(obj)})
+    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
+}
+function copyText(txt, msg){
+  const done=()=>toast(msg||"কপি হয়েছে ✓");
+  const fb=()=>{ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} ta.remove(); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(()=>{ fb(); done(); }); }
+  else { fb(); done(); }
+}
+function waPhone(p){
+  let d=String(p||"").replace(/[^\d]/g,"");
+  if(d.startsWith("880")) return d;
+  if(d.startsWith("0")) return "880"+d.slice(1);
+  if(d.length===10) return "880"+d;
+  return d;
+}
+/* Low stock per the global Settings threshold (stockOf is the source of truth). */
+function lowStockProducts(){
+  const th = DB.settings.lowStockThreshold!=null ? int(DB.settings.lowStockThreshold) : 5;
+  return DB.products.filter(p=>{ const s=stockOf(p.id); return s.available>0 && s.available<=th; });
+}
+
+/* ---------- customer order tracking ---------- */
+function trackingLink(o){
+  return "https://imkiya07.github.io/bilizza-web/track.html?id="+encodeURIComponent(o.orderNo)+"&phone="+encodeURIComponent(o.phone||"");
+}
+function trackingPayload(){
+  return DB.orders.map(o=>{
+    const sh=DB.shipments.find(s=>s.orderId===o.id);
+    return { id:o.orderNo, customerName:o.customerName||"", phone:o.phone||"", status:o.status||"",
+      courier:(sh&&sh.courierName)||o.courierName||"", trackingCode:(sh&&sh.trackingId)||o.trackingId||"",
+      updatedAt:new Date().toISOString() };
+  });
+}
+function syncTracking(silent){
+  const url=(DB.settings.wooBridgeUrl||"").trim();
+  if(!url){ if(!silent) toast("আগে Settings-এ Bridge URL বসান"); return Promise.resolve(false); }
+  return bridgePost({action:"tracksync", orders:trackingPayload()})
+    .then(r=>{
+      if(r && r.ok && typeof r.saved==="number"){ if(!silent) toast("Tracking sync হয়েছে ✓ "+r.saved+"টি order"); return true; }
+      if(!silent) toast("Bridge এখনো v3-তে update হয়নি — Boss-কে বলুন");
+      return false;
+    })
+    .catch(()=>{ if(!silent) toast("Tracking sync হয়নি — নেটওয়ার্ক সমস্যা"); return false; });
+}
+
+/* ---------- auto SMS (via bridge -> BD SMS gateway) ---------- */
+function fillSmsTpl(tpl, o){
+  return String(tpl||"")
+    .replace(/\{name\}/g, o.customerName||"")
+    .replace(/\{orderId\}/g, o.orderNo||"")
+    .replace(/\{amount\}/g, String(Math.round(orderTotal(o))));
+}
+function sendSms(phone, msg){
+  const url=(DB.settings.wooBridgeUrl||"").trim(), token=(DB.settings.smsToken||"").trim();
+  if(!url || !token || !phone || !msg) return;
+  bridgePost({action:"sms", provider:DB.settings.smsProvider||"Greenweb", token:token,
+    senderId:DB.settings.smsSenderId||"", phone:String(phone), msg:String(msg)})
+    .then(r=>{ if(!r || !r.ok) console.warn("Bilizza SMS failed:", r); })
+    .catch(e=>console.warn("Bilizza SMS error:", e));
+}
+/* Called from the order-detail status buttons after a successful change. */
+function onOrderStatusChanged(o, ns){
+  try{ syncTracking(true); }catch(e){ console.warn("tracksync hook", e); }
+  try{
+    if(ns==="Confirmed" && DB.settings.smsOnConfirm) sendSms(o.phone, fillSmsTpl(DB.settings.smsTplConfirm, o));
+    if(ns==="Delivered" && DB.settings.smsOnDelivered) sendSms(o.phone, fillSmsTpl(DB.settings.smsTplDelivered, o));
+  }catch(e){ console.warn("SMS hook", e); }
+}
+
+/* ---------- parcel label (4 x 6 inch) ---------- */
+function parcelLabelHtml(o, sh){
+  const cod = sh ? num(sh.codAmount) : orderCod(o);
+  const courier = (sh&&sh.courierName) || o.courierName || "—";
+  const track = (sh&&sh.trackingId) || o.trackingId || "";
+  return '<div class="parcel-label">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #111;padding-bottom:8px"><div style="font-size:27px;font-weight:800">'+esc(DB.settings.businessName)+'</div><div style="font-size:12px;text-align:right;line-height:1.5">Customer Care<br>+880 1749-301714</div></div>'+
+    '<div style="margin-top:14px;font-size:12px;color:#333;letter-spacing:.08em">DELIVER TO:</div>'+
+    '<div style="font-size:23px;font-weight:800;line-height:1.25;margin-top:2px">'+esc(o.customerName)+'</div>'+
+    '<div style="font-size:16px;line-height:1.5;margin-top:4px">'+esc(o.address||"")+'</div>'+
+    '<div style="font-size:19px;font-weight:700;margin-top:6px">Phone: '+esc(o.phone||"")+'</div>'+
+    '<div style="display:flex;gap:10px;margin-top:16px">'+
+      '<div style="flex:1;border:2px solid #111;border-radius:6px;padding:10px;text-align:center"><div style="font-size:11px;letter-spacing:.06em">COD AMOUNT</div><div style="font-size:22px;font-weight:800">'+(cod>0?fmt(cod):"PAID")+'</div></div>'+
+      '<div style="flex:1;border:2px solid #111;border-radius:6px;padding:10px;text-align:center"><div style="font-size:11px;letter-spacing:.06em">ORDER ID</div><div style="font-size:18px;font-weight:800">'+esc(o.orderNo)+'</div></div></div>'+
+    '<div style="margin-top:14px;font-size:14.5px;line-height:1.7">Courier: <b>'+esc(courier)+'</b>'+(track?'<br>Tracking: <b>'+esc(track)+'</b>':"")+'<br>Date: '+esc(todayStr())+'</div>'+
+    '<div style="margin-top:12px;font-size:12px;color:#444">ধন্যবাদ! — '+esc(DB.settings.businessName)+'</div></div>';
+}
+function showParcelLabel(o, sh){
+  if(!o) return;
+  const html=parcelLabelHtml(o, sh || DB.shipments.find(s=>s.orderId===o.id));
+  openModal('<h3>Parcel Label — '+esc(o.orderNo)+'</h3><p class="msub">4 × 6 inch shipping label — প্রিন্ট করে পার্সেলে লাগান</p>'+html+
+    '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Close</button><button class="btn" id="lblPrint">'+ic(IC.print,15)+' Print Label</button></div>', true);
+  $("#lblPrint").addEventListener("click",()=>{ $("#printArea").innerHTML=html; window.print(); });
+}
+
 /* ---------- purchases / suppliers ---------- */
 function createPurchase(data){
   const p = Object.assign({id:nid("purchase"), supplierId:null, date:todayStr(), paymentMethod:"Cash",
@@ -948,6 +1068,8 @@ const IC = {
   dots:"M5 12h.01M12 12h.01M19 12h.01",
   print:"M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z",
   phone:"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z",
+  bell:"M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
+  calendar:"M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
   out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
 };
 const NAV = [
@@ -958,6 +1080,8 @@ const NAV = [
   {id:"products", icon:"box"},
   {sec:"operations"},
   {id:"messages", icon:"chat"},
+  {id:"inbox", icon:"chat"},
+  {id:"followup", icon:"bell"},
   {id:"inventory", icon:"layers"},
   {id:"suppliers", icon:"factory"},
   {id:"purchases", icon:"cart"},
@@ -967,6 +1091,7 @@ const NAV = [
   {id:"income", icon:"down"},
   {id:"expenses", icon:"up"},
   {id:"dues", icon:"scale"},
+  {id:"dailyreport", icon:"calendar"},
   {id:"reports", icon:"chart"},
   {id:"settings", icon:"gear"}
 ];
@@ -1088,6 +1213,9 @@ var VIEWS = {}; var AFTER = {};
 VIEWS.dashboard = function(){
   const r = rangeFor(dashRangeKey, dashCustom);
   const s = dashboardStats(r);
+  const lowList = lowStockProducts();
+  const lowCard = lowList.length ? '<div class="card" style="margin-bottom:18px;border:2px solid #F5C66B;background:#FFF9EC"><h3 style="color:#9A6A00">⚠ Low Stock Alert — '+lowList.length+'টি প্রোডাক্ট শেষ হওয়ার পথে</h3><p class="sub">Available stock '+(DB.settings.lowStockThreshold!=null?DB.settings.lowStockThreshold:5)+' বা তার কম — নতুন করে কিনতে হবে। Threshold Settings থেকে বদলানো যায়।</p><div style="margin-top:8px">'+
+    lowList.map(p=>'<div class="pnl-row"><span>'+esc(p.name)+'</span><b style="color:#B3261E">মাত্র '+stockOf(p.id).available+'টি বাকি</b></div>').join("")+'</div></div>' : "";
   const maxBar = Math.max(1, ...s.bars.map(b=>b.value));
   const tiles = [
     ["Net Sales", fmt(s.pnl.netSales), "t-green"],["Net Profit", fmt(s.pnl.netProfit), "t-lav"],
@@ -1120,6 +1248,7 @@ VIEWS.dashboard = function(){
     '<div class="card"><h3>Order Status</h3><div class="sub">Orders in selected period</div><div class="donut-wrap">'+donutSVG(s.byStatus)+
       '<div class="legend">'+ORDER_STATUSES.filter(x=>(s.byStatus[x]||0)>0).map(x=>'<div><span class="dot" style="background:'+STATUS_COLORS[x]+'"></span>'+esc(x)+'<b>'+s.byStatus[x]+'</b></div>').join("")+'</div></div></div>'+
   '</div>'+
+  lowCard+
   '<div class="stat-grid">'+tiles.map(([l,v,c])=>'<div class="stat-tile '+c+'"><div class="lbl">'+l+'</div><div class="val">'+v+'</div></div>').join("")+'</div>';
 };
 AFTER.dashboard = function(){
@@ -1330,8 +1459,8 @@ VIEWS.orders = function(){
     '<td>'+o.items.map(i=>esc(i.productName)+" ×"+i.quantity).join("<br>")+'</td>'+
     '<td>'+statusChip(o.status)+'</td><td>'+fmt(orderTotal(o))+'</td>'+
     '<td>'+(orderDue(o)>0?'<b style="color:var(--danger)">'+fmt(orderDue(o))+'</b>':fmt(0))+'</td>'+
-    '<td style="white-space:nowrap"><button class="btn small gray" data-oview="'+o.id+'">View</button> <button class="btn small ghost" data-oinv="'+o.id+'">Invoice</button></td></tr>').join("");
-  return pageHead(t("orders"), '<button class="btn" id="oAdd">'+ic(IC.plus,16)+' New Order</button>')+
+    '<td style="white-space:nowrap"><button class="btn small gray" data-oview="'+o.id+'">View</button> <button class="btn small ghost" data-oinv="'+o.id+'">Invoice</button> <button class="btn small ghost" data-olabel="'+o.id+'">Label</button> <button class="btn small ghost" data-otrack="'+o.id+'">Tracking link</button></td></tr>').join("");
+  return pageHead(t("orders"), '<button class="btn gray" id="oSyncTrack">Sync Tracking</button> <button class="btn" id="oAdd">'+ic(IC.plus,16)+' New Order</button>')+
   '<div class="card">'+ searchBar("oSearch","Search order no, customer, phone…",
     '<select id="oStatus"><option value="">All Statuses</option>'+ORDER_STATUSES.map(s=>'<option'+(ordStatus===s?" selected":"")+'>'+esc(s)+'</option>').join("")+'</select>')+
   (list.length? '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Status</th><th>Total</th><th>Due</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
@@ -1342,8 +1471,11 @@ AFTER.orders = function(){
   s.addEventListener("input",()=>{ ordQuery=s.value; const pos=s.selectionStart; rerender(); const n=$("#oSearch"); n.focus(); n.setSelectionRange(pos,pos); });
   $("#oStatus").addEventListener("change",e=>{ ordStatus=e.target.value; rerender(); });
   $("#oAdd").addEventListener("click",()=>openOrderForm());
+  const ost=$("#oSyncTrack"); if(ost) ost.addEventListener("click",()=>syncTracking(false));
   document.querySelectorAll("[data-oview]").forEach(b=>b.addEventListener("click",()=>openOrderDetail(int(b.getAttribute("data-oview")))));
   document.querySelectorAll("[data-oinv]").forEach(b=>b.addEventListener("click",()=>showInvoice(int(b.getAttribute("data-oinv")))));
+  document.querySelectorAll("[data-olabel]").forEach(b=>b.addEventListener("click",()=>showParcelLabel(orderById(b.getAttribute("data-olabel")))));
+  document.querySelectorAll("[data-otrack]").forEach(b=>b.addEventListener("click",()=>{ const o=orderById(b.getAttribute("data-otrack")); if(o) copyText(trackingLink(o), "Tracking link কপি হয়েছে ✓"); }));
 };
 function orderItemRow(it){
   it = it||{};
@@ -1456,7 +1588,7 @@ function openOrderDetail(id){
     const doChange=(resellable)=>{
       const err=changeOrderStatus(o, ns, {resellable});
       if(err){ toast(err); return; }
-      save(); toast(t("saved")); openOrderDetail(id); rerender();
+      save(); onOrderStatusChanged(o, ns); toast(t("saved")); openOrderDetail(id); rerender();
     };
     if(o.status==="Delivered" && ns==="Returned"){
       openModal('<h3>Returned — resellable?</h3><p class="msub">If the returned product can be sold again, it goes back into available stock. Otherwise it is written off.</p>'+
@@ -1660,7 +1792,7 @@ VIEWS.inventory = function(){
     const p=productById(m.productId);
     return '<tr><td>'+esc(m.date)+'</td><td>'+esc(p?p.name:"#"+m.productId)+'</td><td>'+esc(m.type)+'</td><td><b style="color:'+(m.quantity<0?"var(--danger)":"#1E9E50")+'">'+(m.quantity>0?"+":"")+m.quantity+'</b></td><td>'+esc(m.reason||"")+'</td></tr>';
   }).join("");
-  return pageHead(t("inventory"), '<button class="btn" id="invAdj">'+ic(IC.plus,16)+' Stock Adjustment</button>')+
+  return pageHead(t("inventory"), (lowStockProducts().length? '<span class="chip" style="background:#FDF3E0;color:#B8860B;margin-right:8px;font-size:13px;padding:6px 12px">⚠ '+lowStockProducts().length+' low stock</span>' : "")+'<button class="btn" id="invAdj">'+ic(IC.plus,16)+' Stock Adjustment</button>')+
   '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:10px">Stock Levels</h3>'+
   (prods.length? '<div class="table-wrap"><table><thead><tr><th>Product</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Min</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     : emptyState("No products yet","Add products first."))+'</div>'+
@@ -1921,7 +2053,7 @@ VIEWS.couriers = function(){
     return '<tr><td>'+esc(sh.parcelDate||"")+'</td><td>'+esc(o?o.orderNo:"#"+sh.orderId)+'</td><td>'+esc(sh.courierName)+'</td>'+
     '<td>'+esc(sh.trackingId||"—")+'</td><td>'+statusChip(sh.status)+'</td><td>'+fmt(sh.codAmount)+'</td><td>'+fmt(sh.courierPayment)+'</td>'+
     '<td>'+(sh.codAmount-sh.courierPayment>0?'<b style="color:var(--danger)">'+fmt(sh.codAmount-sh.courierPayment)+'</b>':fmt(0))+'</td>'+
-    '<td style="white-space:nowrap"><button class="btn small ghost" data-shedit="'+sh.id+'">Edit</button> <button class="btn small danger" data-shdel="'+sh.id+'">Delete</button></td></tr>';
+    '<td style="white-space:nowrap"><button class="btn small gray" data-shlabel="'+sh.id+'">Label</button> '+(sh.consignmentId? '<button class="btn small ghost" data-sfstatus="'+sh.id+'">Sync Steadfast Status</button> ' : '<button class="btn small ghost" data-sfsend="'+sh.id+'">Send to Steadfast</button> ')+'<button class="btn small ghost" data-shedit="'+sh.id+'">Edit</button> <button class="btn small danger" data-shdel="'+sh.id+'">Delete</button></td></tr>';
   }).join("");
   return pageHead(t("couriers"), '<button class="btn" id="shAdd">'+ic(IC.plus,16)+' New Shipment</button>')+
   '<div class="stat-grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">'+
@@ -1933,11 +2065,54 @@ VIEWS.couriers = function(){
 };
 AFTER.couriers = function(){
   $("#shAdd").addEventListener("click",()=>openShipmentForm());
+  document.querySelectorAll("[data-shlabel]").forEach(b=>b.addEventListener("click",()=>{ const sh=byId(DB.shipments,b.getAttribute("data-shlabel")); if(sh) showParcelLabel(orderById(sh.orderId), sh); }));
+  document.querySelectorAll("[data-sfsend]").forEach(b=>b.addEventListener("click",()=>{ const sh=byId(DB.shipments,b.getAttribute("data-sfsend")); if(sh) sendToSteadfast(sh); }));
+  document.querySelectorAll("[data-sfstatus]").forEach(b=>b.addEventListener("click",()=>{ const sh=byId(DB.shipments,b.getAttribute("data-sfstatus")); if(sh) syncSteadfastStatus(sh); }));
   document.querySelectorAll("[data-shedit]").forEach(b=>b.addEventListener("click",()=>openShipmentForm(byId(DB.shipments,b.getAttribute("data-shedit")))));
   document.querySelectorAll("[data-shdel]").forEach(b=>b.addEventListener("click",()=>{
     confirmDlg("Delete shipment?","This shipment record will be removed.",()=>{ DB.shipments=DB.shipments.filter(x=>x.id!==int(b.getAttribute("data-shdel"))); save(); toast(t("deleted")); rerender(); });
   }));
 };
+/* ---------- Steadfast courier (via bridge — keys never leave via the panel) ---------- */
+function steadfastKeys(){
+  const key=(DB.settings.steadfastKey||"").trim(), secret=(DB.settings.steadfastSecret||"").trim();
+  if(!key || !secret){ toast("আগে Settings-এ Steadfast API Key বসান"); return null; }
+  return {key, secret};
+}
+function sendToSteadfast(sh){
+  const k=steadfastKeys(); if(!k) return;
+  const o=orderById(sh.orderId); if(!o){ toast("অর্ডার পাওয়া যায়নি"); return; }
+  toast("Steadfast-এ পাঠানো হচ্ছে…");
+  bridgePost({action:"steadfast_create", key:k.key, secret:k.secret, invoice:o.orderNo,
+    recipient_name:o.customerName||"", recipient_phone:o.phone||"", recipient_address:o.address||"",
+    cod_amount:num(sh.codAmount), note:String(o.notes||"").slice(0,120)})
+  .then(r=>{
+    if(r && r.ok && (r.consignmentId || r.trackingCode)){
+      if(r.consignmentId) sh.consignmentId=String(r.consignmentId);
+      if(r.trackingCode) sh.trackingId=String(r.trackingCode);
+      sh.courierName="Steadfast";
+      if(sh.status==="Pending") sh.status="Pickup Requested";
+      save(); toast("Steadfast-এ তৈরি হয়েছে ✓ "+(sh.trackingId||"")); rerender();
+    } else toast("Steadfast-এ পাঠানো যায়নি: "+((r&&r.error)||"bridge v3 দরকার"));
+  }).catch(()=>toast("Steadfast-এ পাঠানো যায়নি — নেটওয়ার্ক সমস্যা"));
+}
+function syncSteadfastStatus(sh){
+  const k=steadfastKeys(); if(!k) return;
+  if(!sh.consignmentId){ toast("এই shipment-এ Steadfast consignment নেই"); return; }
+  toast("Steadfast status আনা হচ্ছে…");
+  bridgePost({action:"steadfast_status", key:k.key, secret:k.secret, consignment_id:sh.consignmentId})
+  .then(r=>{
+    if(r && r.ok && r.deliveryStatus){
+      const map={delivered:"Delivered", partial_delivered:"Delivered", cancelled:"Cancelled", pending:"Pending",
+        in_transit:"In Transit", delivered_approval_pending:"In Transit", partial_delivered_approval_pending:"In Transit",
+        cancelled_approval_pending:"In Transit", unknown:"In Transit"};
+      const ns=map[String(r.deliveryStatus).toLowerCase()] || sh.status;
+      sh.status=ns;
+      if(ns==="Delivered" && !sh.deliveryDate) sh.deliveryDate=todayStr();
+      save(); toast("Status update হয়েছে: "+ns); rerender();
+    } else toast("Status আনা যায়নি: "+((r&&r.error)||"bridge v3 দরকার"));
+  }).catch(()=>toast("Status আনা যায়নি — নেটওয়ার্ক সমস্যা"));
+}
 function openShipmentForm(sh, presetOrderId){
   sh=sh||{};
   const orderOpts = DB.orders.filter(o=>!["Cancelled"].includes(o.status)).map(o=>[o.id,o.orderNo+" · "+o.customerName]);
@@ -2135,6 +2310,164 @@ AFTER.reports = function(){
 };
 
 /* =====================================================================
+   FOLLOW-UP LIST — old customers, cancelled orders, warm messages
+===================================================================== */
+function followupRows(){
+  const done = DB.settings.followupDone || {};
+  const rows = [];
+  const cutoff = dstr(addDays(new Date(), -30));
+  // (a) customers whose newest (non-cancelled) order is 30+ days old
+  DB.customers.forEach(c=>{
+    const os = DB.orders.filter(o=>o.customerId===c.id && o.status!=="Cancelled");
+    if(!os.length) return;
+    const last = os.map(o=>o.orderDate).sort().slice(-1)[0];
+    if(last && last < cutoff) rows.push({key:"cust-"+c.id+"-"+last, name:c.name, phone:c.phone||"",
+      reason:"শেষ অর্ডারের ৩০+ দিন হয়ে গেছে — নতুন অফার পাঠান", date:last, type:"পুরনো কাস্টমার"});
+  });
+  // (b) cancelled orders
+  DB.orders.filter(o=>o.status==="Cancelled").forEach(o=>{
+    const lg=(o.statusLogs||[]).filter(l=>l.to==="Cancelled").slice(-1)[0];
+    const date = lg ? lg.at : o.orderDate;
+    rows.push({key:"ord-"+o.id+"-"+date, name:o.customerName, phone:o.phone||"",
+      reason:"অর্ডার ক্যান্সেল হয়েছে ("+o.orderNo+") — কারণ জেনে আবার চেষ্টা করুন", date:date, type:"ক্যান্সেল অর্ডার"});
+  });
+  // (c1) customers in follow-up categories
+  DB.customers.filter(c=>["Interested","Follow-up Needed","No Response"].includes(c.category)).forEach(c=>{
+    rows.push({key:"cat-"+c.id+"-"+(c.lastContact||""), name:c.name, phone:c.phone||"",
+      reason:"কাস্টমার ক্যাটাগরি: "+c.category, date:c.lastContact||c.createdAt||"", type:"মেসেজ ফলো-আপ"});
+  });
+  // (c2) message logs still warm / unanswered
+  DB.messageLogs.filter(m=>["Interested","Follow-up Required","No Response"].includes(m.status)).forEach(m=>{
+    const c = m.customerId ? customerById(m.customerId) : null;
+    rows.push({key:"msg-"+m.id+"-"+(m.followUp||m.date||""), name:m.customerName, phone:c?c.phone:"",
+      reason:"মেসেজ স্ট্যাটাস: "+m.status+(m.productInquiry?" · "+m.productInquiry:""), date:m.followUp||m.date||"", type:"মেসেজ ফলো-আপ"});
+  });
+  return rows.filter(r=>!done[r.key]).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+}
+VIEWS.followup = function(){
+  const rows = followupRows();
+  const trs = rows.map(r=>'<tr><td><b>'+esc(r.name)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(r.type)+'</div></td>'+
+    '<td>'+esc(r.phone||"—")+'</td><td>'+esc(r.reason)+'</td><td>'+esc(r.date||"—")+'</td>'+
+    '<td style="white-space:nowrap">'+(r.phone? '<a class="btn small" style="background:#22B358;box-shadow:none" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(r.phone)+'">WhatsApp</a> ' : "")+
+    '<button class="btn small gray" data-fudone="'+esc(r.key)+'">Mark contacted</button></td></tr>').join("");
+  return pageHead(t("followup"), "")+
+  '<div class="card"><p class="sub" style="margin-bottom:12px">যাদের ফলো-আপ করা দরকার — ৩০+ দিন আগের কাস্টমার, ক্যান্সেল হওয়া অর্ডার, আর আগ্রহী/উত্তর-না-পাওয়া মেসেজ। যোগাযোগ হয়ে গেলে “Mark contacted” চাপুন — তালিকা থেকে সরে যাবে।</p>'+
+  (rows.length? '<div class="table-wrap"><table><thead><tr><th>নাম</th><th>ফোন</th><th>কেন ফলো-আপ</th><th>শেষ activity</th><th></th></tr></thead><tbody>'+trs+'</tbody></table></div>'
+    : emptyState("কোনো ফলো-আপ বাকি নেই 🎉","সব কাস্টমারের সাথে যোগাযোগ আপ টু ডেট আছে।"))+'</div>';
+};
+AFTER.followup = function(){
+  document.querySelectorAll("[data-fudone]").forEach(b=>b.addEventListener("click",()=>{
+    if(!DB.settings.followupDone) DB.settings.followupDone={};
+    DB.settings.followupDone[b.getAttribute("data-fudone")] = new Date().toISOString();
+    save(); toast("যোগাযোগ হয়েছে বলে ধরা হলো ✓"); rerender();
+  }));
+};
+
+/* =====================================================================
+   DAILY REPORT — today's numbers, copy / WhatsApp share
+===================================================================== */
+let dailyReportText = "";
+VIEWS.dailyreport = function(){
+  const today = todayStr();
+  const pnl = profitLoss({start:today, end:today});
+  const todays = DB.orders.filter(o=>o.orderDate===today);
+  const sales = todays.filter(ACTIVE_SALES_STATUSES).reduce((s,o)=>s+orderTotal(o),0);
+  const delivered = DB.orders.filter(o=>o.status==="Delivered" && o.deliveryDate===today).length;
+  const returned = DB.orders.filter(o=>(o.statusLogs||[]).some(l=>l.to==="Returned" && l.at===today)).length;
+  const expToday = DB.expenses.filter(e=>e.date===today).reduce((s,e)=>s+e.amount,0);
+  const adToday = DB.expenses.filter(e=>e.date===today && e.category==="Facebook Boosting").reduce((s,e)=>s+e.amount,0);
+  const tiles = [
+    ["আজকের অর্ডার", todays.length, "t-blue"],["মোট বিক্রি", fmt(sales), "t-green"],
+    ["ডেলিভারি হয়েছে", delivered, "t-teal"],["রিটার্ন", returned, "t-gray"],
+    ["আজকের খরচ", fmt(expToday), "t-peach"],["বিজ্ঞাপন খরচ (আজ)", fmt(adToday), "t-cream"],
+    ["আনুমানিক নিট লাভ", fmt(pnl.netProfit), "t-lav"],["ক্যাশ কালেকশন", fmt(pnl.cashCollection), "t-blue"]
+  ];
+  dailyReportText =
+    "📊 "+(DB.settings.businessName||"Bilizza")+" — দৈনিক রিপোর্ট ("+today+")\n"+
+    "🛍️ আজকের অর্ডার: "+todays.length+"টি\n"+
+    "💰 মোট বিক্রি: "+fmt(sales)+"\n"+
+    "✅ ডেলিভারি হয়েছে: "+delivered+"টি\n"+
+    "↩️ রিটার্ন: "+returned+"টি\n"+
+    "🧾 আজকের মোট খরচ: "+fmt(expToday)+" (বিজ্ঞাপন "+fmt(adToday)+")\n"+
+    "📈 আনুমানিক নিট লাভ: "+fmt(pnl.netProfit);
+  return pageHead(t("dailyreport"), '<button class="btn gray" id="drCopy">Copy</button> <a class="btn" style="background:#22B358;box-shadow:none" target="_blank" rel="noopener" href="https://wa.me/8801749301714?text='+encodeURIComponent(dailyReportText)+'">WhatsApp-এ পাঠান</a>')+
+  '<div class="stat-grid" style="margin-bottom:16px">'+tiles.map(([l,v,c])=>'<div class="stat-tile '+c+'"><div class="lbl">'+l+'</div><div class="val">'+v+'</div></div>').join("")+'</div>'+
+  '<div class="card"><h3 style="margin-bottom:10px">রিপোর্ট (কপি করে যেকোনো জায়গায় পাঠানো যাবে)</h3>'+
+  '<pre style="white-space:pre-wrap;font-family:inherit;font-size:15px;line-height:1.8;background:#F7FCFF;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px">'+esc(dailyReportText)+'</pre>'+
+  '<p class="toolbar-note" style="margin-top:10px">নিট লাভ = বিক্রি − পণ্যের খরচ − বিজ্ঞাপন − অন্যান্য খরচ (Reports পেজের P&L নিয়মেই হিসাব)।</p></div>';
+};
+AFTER.dailyreport = function(){
+  const cp=$("#drCopy"); if(cp) cp.addEventListener("click",()=>copyText(dailyReportText, "রিপোর্ট কপি হয়েছে ✓"));
+};
+
+/* =====================================================================
+   INBOX — WhatsApp + Messenger conversations (via bridge / Meta webhook)
+===================================================================== */
+let INBOX = {loaded:false, loading:false, err:"", convs:[], activeKey:null};
+function inboxKey(c){ return (c.channel||"")+"|"+(c.id||c.to||""); }
+VIEWS.inbox = function(){
+  let body = "";
+  if(INBOX.err || (INBOX.loaded && !INBOX.convs.length)){
+    body = '<div class="card">'+emptyState("WhatsApp/Messenger এখনো connect হয়নি — setup চলছে","Meta webhook + টোকেন সেটআপ শেষ হলে সব WhatsApp ও Messenger কথোপকথন এখানেই দেখা যাবে এবং এখান থেকেই reply দেওয়া যাবে।")+
+      '<div style="text-align:center;padding-bottom:18px"><button class="btn gray" id="inboxRefresh">আবার চেষ্টা করুন</button></div></div>';
+  } else if(!INBOX.loaded){
+    body = '<div class="card">'+emptyState("লোড হচ্ছে…","Bridge থেকে কথোপকথন আনা হচ্ছে।")+'</div>';
+  } else {
+    const active = INBOX.convs.find(c=>inboxKey(c)===INBOX.activeKey) || INBOX.convs[0];
+    const list = INBOX.convs.map(c=>{
+      const last=(c.messages||[]).slice(-1)[0];
+      return '<button class="conv-item'+(active&&inboxKey(c)===inboxKey(active)?" active":"")+'" data-conv="'+esc(inboxKey(c))+'">'+
+        '<b>'+esc(c.name||c.phone||c.id||"Unknown")+'</b> <span class="chip" style="background:'+(c.channel==="whatsapp"?"#E4F6E9;color:#1E7A38":"#E3F1FB;color:#1280BE")+'">'+(c.channel==="whatsapp"?"WhatsApp":"Messenger")+'</span>'+
+        '<div style="color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(last?last.text:"")+'</div></button>';
+    }).join("");
+    const thread = active ? (active.messages||[]).map(m=>'<div class="msg-row"><div class="msg-bub '+(m.dir==="out"?"msg-out":"msg-in")+'">'+esc(m.text)+'</div></div>').join("") : "";
+    body = '<div class="card" style="padding:0;overflow:hidden"><div class="inbox-grid" style="display:grid;grid-template-columns:300px 1fr;min-height:430px">'+
+      '<div style="border-right:1.5px solid var(--line);overflow-y:auto;max-height:560px">'+list+'</div>'+
+      '<div style="display:flex;flex-direction:column;padding:16px">'+
+        (active? '<h3 style="margin-bottom:2px">'+esc(active.name||active.phone||active.id||"")+'</h3><p class="sub" style="margin-bottom:12px">'+(active.channel==="whatsapp"?"WhatsApp":"Messenger")+(active.phone?' · '+esc(active.phone):"")+'</p>'+
+          '<div style="flex:1;overflow-y:auto;max-height:420px;padding-right:4px">'+thread+'</div>'+
+          '<div style="display:flex;gap:8px;margin-top:12px"><textarea id="inboxReply" rows="2" placeholder="Reply লিখুন…" style="flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px"></textarea><button class="btn" id="inboxSend">Send</button></div>'
+        : emptyState("কোনো কথোপকথন নেই",""))+
+      '</div></div></div>';
+  }
+  return pageHead(t("inbox"), '<button class="btn gray" id="inboxReload">Refresh</button>') + body;
+};
+AFTER.inbox = function(){
+  const rl=$("#inboxReload"); if(rl) rl.addEventListener("click",()=>{ INBOX.loaded=false; INBOX.err=""; loadInbox(); rerender(); });
+  const rf=$("#inboxRefresh"); if(rf) rf.addEventListener("click",()=>{ INBOX.loaded=false; INBOX.err=""; loadInbox(); rerender(); });
+  document.querySelectorAll("[data-conv]").forEach(b=>b.addEventListener("click",()=>{ INBOX.activeKey=b.getAttribute("data-conv"); rerender(); }));
+  const sd=$("#inboxSend"); if(sd) sd.addEventListener("click", sendInboxReply);
+  if(!INBOX.loaded && !INBOX.loading) loadInbox();
+};
+function loadInbox(){
+  const url=(DB.settings.wooBridgeUrl||"").trim();
+  if(!url){ INBOX.err="nobridge"; INBOX.loaded=true; if(currentView==="inbox") rerender(); return; }
+  INBOX.loading=true;
+  fetch(url+(url.includes("?")?"&":"?")+"type=inbox",{method:"GET"})
+    .then(r=>r.json())
+    .then(j=>{
+      INBOX.loading=false; INBOX.loaded=true;
+      if(j && j.ok){ INBOX.convs=j.conversations||[]; INBOX.err="";
+        if(!INBOX.activeKey && INBOX.convs.length) INBOX.activeKey=inboxKey(INBOX.convs[0]);
+      } else { INBOX.convs=[]; INBOX.err=(j&&j.error)||"error"; }
+      if(currentView==="inbox") rerender();
+    })
+    .catch(()=>{ INBOX.loading=false; INBOX.loaded=true; INBOX.err="network"; INBOX.convs=[]; if(currentView==="inbox") rerender(); });
+}
+function sendInboxReply(){
+  const ta=$("#inboxReply"); const text=ta?ta.value.trim():"";
+  if(!text){ toast("আগে reply লিখুন"); return; }
+  const c=INBOX.convs.find(x=>inboxKey(x)===INBOX.activeKey) || INBOX.convs[0];
+  if(!c) return;
+  bridgePost({action:"reply", channel:c.channel, to:c.to||c.phone||c.id, text:text})
+    .then(r=>{
+      if(r && r.ok){ c.messages.push({dir:"out", text:text, ts:new Date().toISOString()}); toast("Reply পাঠানো হয়েছে ✓"); rerender(); }
+      else toast("Reply পাঠানো যায়নি: "+((r&&r.error)||"অজানা সমস্যা")+" — setup বাকি থাকতে পারে");
+    })
+    .catch(()=>toast("Reply পাঠানো যায়নি — নেটওয়ার্ক সমস্যা"));
+}
+
+/* =====================================================================
    SETTINGS — custom lists, staff, sample data
 ===================================================================== */
 function listManager(title, key){
@@ -2152,6 +2485,7 @@ VIEWS.settings = function(){
     '<div class="field"><label>Language / ভাষা</label><select id="setLang"><option value="en"'+(LANG==="en"?" selected":"")+'>English</option><option value="bn"'+(LANG==="bn"?" selected":"")+'>বাংলা</option></select></div>'+
     '<div class="field"><label>New Login Passcode (blank = keep)</label><input id="setPass" type="password" placeholder="••••"></div>'+
     '<div class="field"><label>Dollar Rate — 1 USD = কত টাকা (Facebook ads)</label><input id="setUsdRate" type="number" step="0.01" min="1" value="'+usdRate()+'"></div>'+
+    '<div class="field"><label>Low Stock Alert — available এই সংখ্যা বা তার কম হলে সতর্ক করবে</label><input id="setLowStock" type="number" step="1" min="0" value="'+(DB.settings.lowStockThreshold!=null?DB.settings.lowStockThreshold:5)+'"></div>'+
   '</div><div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="setSave">Save Settings</button></div></div>'+
   '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">WordPress / WooCommerce সংযোগ</h3>'+
   '<p class="sub" style="margin-bottom:14px">ওয়েবসাইটের অর্ডার Google Sheet হয়ে এই প্যানেলে অটো-ইম্পোর্ট হয়। নিচের সেটআপ গাইড অনুযায়ী Google Apps Script তৈরি করে পাওয়া Web app URL-টি Bridge URL ঘরে বসান।</p>'+
@@ -2163,6 +2497,24 @@ VIEWS.settings = function(){
   (DB.settings.wooBridgeUrl? '<button class="btn gray" id="wooGoSync">ওয়েবসাইট অর্ডার পেজে যান</button>' : "")+
   '<button class="btn ghost" id="wooGuideToggle">সেটআপ গাইড দেখুন</button></div>'+
   '<div id="wooGuideBox" style="display:none;margin-top:16px">'+wooGuideHtml()+'</div></div>'+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">Steadfast Courier</h3>'+
+  '<p class="sub" style="margin-bottom:14px">Steadfast API Key ও Secret Key এখানে বসান। Key গুলো শুধু এই ব্রাউজারেই থাকে এবং অর্ডার পাঠানোর সময় Bridge হয়ে Steadfast-এ যায় — অন্য কোথাও পাঠানো হয় না। Couriers পেজ থেকে প্রতিটা shipment “Send to Steadfast” করা যাবে।</p>'+
+  '<div class="f-grid">'+
+    '<div class="field"><label>API Key</label><input id="setSfKey" value="'+esc(DB.settings.steadfastKey||"")+'" placeholder="Steadfast API Key" autocomplete="off"></div>'+
+    '<div class="field"><label>Secret Key</label><input id="setSfSecret" type="password" value="'+esc(DB.settings.steadfastSecret||"")+'" placeholder="Steadfast Secret Key" autocomplete="off"></div>'+
+  '</div>'+
+  '<div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="sfSave">Steadfast সেভ করুন</button></div></div>'+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">SMS Gateway (Auto SMS)</h3>'+
+  '<p class="sub" style="margin-bottom:14px">অর্ডার Confirmed / Delivered হলে কাস্টমারকে অটো SMS যাবে। টেমপ্লেটে {name}, {orderId}, {amount} ব্যবহার করা যাবে। SMS পাঠানো হয় Bridge হয়ে — টোকেন শুধু এই ব্রাউজারেই থাকে।</p>'+
+  '<div class="f-grid">'+
+    '<div class="field"><label>Provider</label><select id="smsProvider">'+["Greenweb","BulksmsBD","SSL Wireless"].map(p=>'<option'+((DB.settings.smsProvider||"Greenweb")===p?" selected":"")+'>'+p+'</option>').join("")+'</select></div>'+
+    '<div class="field"><label>API Token / Key</label><input id="smsToken" type="password" value="'+esc(DB.settings.smsToken||"")+'" placeholder="Gateway API token" autocomplete="off"></div>'+
+    '<div class="field"><label>Sender ID</label><input id="smsSender" value="'+esc(DB.settings.smsSenderId||"")+'" placeholder="যেমন: Bilizza"></div>'+
+    '<div class="field"><label>কখন SMS যাবে</label><div style="display:flex;gap:16px;padding-top:8px"><label style="font-weight:600;font-size:14px"><input type="checkbox" id="smsOnConfirm"'+(DB.settings.smsOnConfirm?" checked":"")+'> Order Confirmed হলে</label><label style="font-weight:600;font-size:14px"><input type="checkbox" id="smsOnDelivered"'+(DB.settings.smsOnDelivered?" checked":"")+'> Delivered হলে</label></div></div>'+
+    '<div class="field full" style="grid-column:1/-1"><label>Confirmed SMS টেমপ্লেট</label><textarea id="smsTplConfirm" rows="2">'+esc(DB.settings.smsTplConfirm||"")+'</textarea></div>'+
+    '<div class="field full" style="grid-column:1/-1"><label>Delivered SMS টেমপ্লেট</label><textarea id="smsTplDelivered" rows="2">'+esc(DB.settings.smsTplDelivered||"")+'</textarea></div>'+
+  '</div>'+
+  '<div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="smsSave">SMS সেটিংস সেভ করুন</button></div></div>'+
   '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">Custom Lists</h3><p class="sub" style="margin-bottom:14px">Everything here is custom-addable. New items appear instantly in the related forms. Renaming a list item does not rewrite old records.</p>'+
     listManager("Product Categories","productCategories")+
     listManager("Courier Companies","couriers")+
@@ -2190,6 +2542,8 @@ AFTER.settings = function(){
     const nr=Number($("#setUsdRate").value);
     if(nr>0 && nr!==usdRate()){ DB.settings.usdRate=nr;
       DB.campaigns.forEach(c=>{ if(c.currency==="USD" && c.adSpendUsd!=null) c.adSpend=Math.round(c.adSpendUsd*nr); }); }
+    const lt=parseInt($("#setLowStock").value,10);
+    if(!isNaN(lt) && lt>=0) DB.settings.lowStockThreshold=lt;
     save(); setLang($("#setLang").value); toast(t("saved"));
   });
   const wooSv=$("#wooSave"); if(wooSv) wooSv.addEventListener("click",()=>{
@@ -2204,6 +2558,21 @@ AFTER.settings = function(){
   });
   const wooGo=$("#wooGoSync"); if(wooGo) wooGo.addEventListener("click",()=>go("weborders"));
   wireWooGuide();
+  const sfSv=$("#sfSave"); if(sfSv) sfSv.addEventListener("click",()=>{
+    DB.settings.steadfastKey=$("#setSfKey").value.trim();
+    DB.settings.steadfastSecret=$("#setSfSecret").value.trim();
+    save(); toast(t("saved"));
+  });
+  const smsSv=$("#smsSave"); if(smsSv) smsSv.addEventListener("click",()=>{
+    DB.settings.smsProvider=$("#smsProvider").value;
+    DB.settings.smsToken=$("#smsToken").value.trim();
+    DB.settings.smsSenderId=$("#smsSender").value.trim();
+    DB.settings.smsOnConfirm=$("#smsOnConfirm").checked;
+    DB.settings.smsOnDelivered=$("#smsOnDelivered").checked;
+    DB.settings.smsTplConfirm=$("#smsTplConfirm").value;
+    DB.settings.smsTplDelivered=$("#smsTplDelivered").value;
+    save(); toast(t("saved"));
+  });
   document.querySelectorAll("[data-ladd]").forEach(b=>b.addEventListener("click",()=>{
     const key=b.getAttribute("data-ladd"); const inp=$("#ladd-"+key); const v=inp.value.trim();
     if(!v) return;
