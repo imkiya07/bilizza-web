@@ -263,6 +263,8 @@ const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => "৳" + Number(Math.round(Number(n)||0)).toLocaleString("en-IN");
+const fmtUsd = n => "$" + Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
+const usdRate = () => Number(DB.settings && DB.settings.usdRate) || 122;
 const num = v => { const x = parseFloat(v); return isNaN(x)?0:x; };
 const int = v => { const x = parseInt(v,10); return isNaN(x)?0:x; };
 function dstr(d){ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
@@ -286,7 +288,7 @@ function defaultState(){
       incomeCategories:["Product Sales","Delivery Charge Collected","Advance Payment","Customer Due Collection","Other Income"],
       expenseCategories:["Product Purchase","Facebook Boosting","Courier Expense","Packaging Cost","Staff Salary","Office Rent","Electricity Bill","Internet Bill","Return Loss","Damaged Product Loss","Other Expense"],
       customerCategories:["New Customer","Interested","Order Confirmed","Follow-up Needed","No Response","Regular Customer","VIP Customer","Inactive Customer"],
-      wooBridgeUrl:"https://script.google.com/macros/s/AKfycbwXsah2NXDWppsHUyJV1sEafpqHQhcZEg4nW1i0HadwtTpH0KqSwLB8NdivEqZXK8Vcjg/exec", wooSheetUrl:"https://docs.google.com/spreadsheets/d/1F8evJQAuenilYz2kFllM5cb6yets293UYppYEjT9VWs/edit", wooImportedIds:[], wooLastRows:[], wooLastSync:""
+      wooBridgeUrl:"https://script.google.com/macros/s/AKfycbwXsah2NXDWppsHUyJV1sEafpqHQhcZEg4nW1i0HadwtTpH0KqSwLB8NdivEqZXK8Vcjg/exec", wooSheetUrl:"https://docs.google.com/spreadsheets/d/1F8evJQAuenilYz2kFllM5cb6yets293UYppYEjT9VWs/edit", wooImportedIds:[], wooLastRows:[], wooLastSync:"", usdRate:122
     },
     users:[{id:1,name:"Admin",role:"Owner",passcode:"1234"}],
     customers:[], messageLogs:[], products:[], variants:[], stockMovements:[],
@@ -1816,14 +1818,16 @@ VIEWS.boosting = function(){
   const best=list.length? list.reduce((a,b)=>campaignMetrics(b).roas>campaignMetrics(a).roas?b:a, list[0]) : null;
   const cards=list.map(c=>{
     const m=campaignMetrics(c);
+    const isU = c.currency==="USD" && c.adSpendUsd!=null;
+    const uSub = bdt => isU ? fmtUsd((Number(bdt)||0)/usdRate()) : "";
     return '<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+esc(c.name)+(best&&best.id===c.id?' <span class="chip" style="background:#E4F6E9;color:#1E9E50">Best Performing</span>':"")+'</h3>'+
-    '<div class="sub">'+esc(c.productName||"")+' · '+esc(c.objective||"")+' · '+esc(c.startDate)+' → '+esc(c.endDate||"")+'</div></div>'+
+    '<div class="sub">'+esc(c.productName||"")+' · '+esc(c.objective||"")+' · '+esc(c.startDate)+' → '+esc(c.endDate||"")+(isU?' · Facebook USD · 1$ = ৳'+usdRate():"")+'</div></div>'+
     '<div style="white-space:nowrap"><button class="btn small ghost" data-bedit="'+c.id+'">Edit</button> <button class="btn small danger" data-bdel="'+c.id+'">Delete</button></div></div>'+
     '<div class="stat-grid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">'+
-      [["Ad Spend",fmt(c.adSpend),"t-cream"],["Messages",c.totalMessages,"t-blue"],["Cost / Message",fmt(m.cpm),"t-blue"],
-       ["Cost / Order",fmt(m.cpo),"t-lav"],["Cost / Delivered",fmt(m.cpdo),"t-lav"],["Revenue",fmt(c.attributedRevenue),"t-green"],
-       ["ROAS",m.roas.toFixed(2)+"x","t-teal"],["Est. Profit",fmt(m.profit),"t-green"]]
-      .map(([l,v,cl])=>'<div class="stat-tile '+cl+'" style="box-shadow:none;border:1px solid var(--line)"><div class="lbl">'+l+'</div><div class="val" style="font-size:19px">'+v+'</div></div>').join("")+
+      [["Ad Spend",fmt(c.adSpend),"t-cream",isU?fmtUsd(c.adSpendUsd):""],["Messages",c.totalMessages,"t-blue",""],["Cost / Message",fmt(m.cpm),"t-blue",uSub(m.cpm)],
+       ["Cost / Order",fmt(m.cpo),"t-lav",uSub(m.cpo)],["Cost / Delivered",fmt(m.cpdo),"t-lav",uSub(m.cpdo)],["Revenue",fmt(c.attributedRevenue),"t-green",""],
+       ["ROAS",m.roas.toFixed(2)+"x","t-teal",""],["Est. Profit",fmt(m.profit),"t-green",""]]
+      .map(([l,v,cl,s])=>'<div class="stat-tile '+cl+'" style="box-shadow:none;border:1px solid var(--line)"><div class="lbl">'+l+'</div><div class="val" style="font-size:19px">'+v+'</div>'+(s?'<div style="font-size:12px;opacity:.75;margin-top:2px">'+s+'</div>':"")+'</div>').join("")+
     '</div>'+(c.notes?'<p class="toolbar-note" style="margin-top:10px">'+esc(c.notes)+'</p>':"")+'</div>';
   }).join("");
   return pageHead(t("boosting"), '<button class="btn gray" id="bSync">Sync from Facebook</button> <button class="btn" id="bAdd">'+ic(IC.plus,16)+' Add Campaign</button>')+
@@ -1857,7 +1861,7 @@ async function syncFbAds(){
     const ex=DB.campaigns.find(x=>x.fbId && String(x.fbId)===String(fc.fbId));
     const fbFields={name:fc.name||"", objective:fc.objective||"Messages",
       startDate:fc.startDate||todayStr(), endDate:fc.endDate||"",
-      adSpend:num(fc.adSpend), totalMessages:int(fc.totalMessages),
+      currency:"USD", adSpendUsd:num(fc.adSpend), adSpend:Math.round(num(fc.adSpend)*usdRate()), totalMessages:int(fc.totalMessages),
       confirmedOrders:int(fc.confirmedOrders), attributedRevenue:num(fc.attributedRevenue)};
     if(ex){ Object.assign(ex, fbFields); updated++; }
     else {
@@ -1898,6 +1902,7 @@ function openCampaignForm(c){
       cancelledOrders:int(data.cancelledOrders), returnedOrders:int(data.returnedOrders),
       attributedRevenue:num(data.attributedRevenue), notes:data.notes};
     rec.fbId = c.fbId || "";
+    if(c.currency==="USD"){ rec.currency="USD"; rec.adSpendUsd=Math.round((rec.adSpend/usdRate())*100)/100; }
     if(c.id) Object.assign(byId(DB.campaigns,c.id), rec);
     else { rec.id=nid("campaign"); DB.campaigns.push(rec); }
     return true;
@@ -2146,6 +2151,7 @@ VIEWS.settings = function(){
     '<div class="field"><label>Admin Display Name</label><input id="setAdmin" value="'+esc(DB.settings.adminName)+'"></div>'+
     '<div class="field"><label>Language / ভাষা</label><select id="setLang"><option value="en"'+(LANG==="en"?" selected":"")+'>English</option><option value="bn"'+(LANG==="bn"?" selected":"")+'>বাংলা</option></select></div>'+
     '<div class="field"><label>New Login Passcode (blank = keep)</label><input id="setPass" type="password" placeholder="••••"></div>'+
+    '<div class="field"><label>Dollar Rate — 1 USD = কত টাকা (Facebook ads)</label><input id="setUsdRate" type="number" step="0.01" min="1" value="'+usdRate()+'"></div>'+
   '</div><div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="setSave">Save Settings</button></div></div>'+
   '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">WordPress / WooCommerce সংযোগ</h3>'+
   '<p class="sub" style="margin-bottom:14px">ওয়েবসাইটের অর্ডার Google Sheet হয়ে এই প্যানেলে অটো-ইম্পোর্ট হয়। নিচের সেটআপ গাইড অনুযায়ী Google Apps Script তৈরি করে পাওয়া Web app URL-টি Bridge URL ঘরে বসান।</p>'+
@@ -2181,6 +2187,9 @@ AFTER.settings = function(){
     DB.settings.adminName=$("#setAdmin").value.trim()||"Admin";
     const np=$("#setPass").value.trim();
     if(np){ DB.users[0].passcode=np; }
+    const nr=Number($("#setUsdRate").value);
+    if(nr>0 && nr!==usdRate()){ DB.settings.usdRate=nr;
+      DB.campaigns.forEach(c=>{ if(c.currency==="USD" && c.adSpendUsd!=null) c.adSpend=Math.round(c.adSpendUsd*nr); }); }
     save(); setLang($("#setLang").value); toast(t("saved"));
   });
   const wooSv=$("#wooSave"); if(wooSv) wooSv.addEventListener("click",()=>{
