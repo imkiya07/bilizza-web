@@ -253,8 +253,8 @@ const DISTRICTS = ["Dhaka","Gazipur","Narayanganj","Chattogram","Cox's Bazar","C
 
 /* ---------- i18n (main UI labels) ---------- */
 const I18N = {
-  en:{dashboard:"Dashboard",customers:"Customers",orders:"Orders",products:"Products",messages:"Messages",inventory:"Inventory",suppliers:"Suppliers",purchases:"Purchases",boosting:"Boosting",couriers:"Couriers",income:"Income",expenses:"Expenses",dues:"Customer & Supplier Due",reports:"Reports",settings:"Settings",operations:"Operations",finance:"Finance",home:"Home",more:"More",newOrder:"+ New Order",welcome:"Welcome to",hi:"Hi",loginSub:"Business Manager — sign in to continue",loginBtn:"Login",saved:"Saved",deleted:"Deleted",logout:"Logout"},
-  bn:{dashboard:"ড্যাশবোর্ড",customers:"কাস্টমার",orders:"অর্ডার",products:"প্রোডাক্ট",messages:"মেসেজ",inventory:"ইনভেন্টরি",suppliers:"সাপ্লায়ার",purchases:"ক্রয়",boosting:"বুস্টিং",couriers:"কুরিয়ার",income:"আয়",expenses:"খরচ",dues:"কাস্টমার ও সাপ্লায়ার বকেয়া",reports:"রিপোর্ট",settings:"সেটিংস",operations:"অপারেশনস",finance:"ফাইন্যান্স",home:"হোম",more:"আরও",newOrder:"+ নতুন অর্ডার",welcome:"স্বাগতম",hi:"হাই",loginSub:"বিজনেস ম্যানেজার — চালিয়ে যেতে লগইন করুন",loginBtn:"লগইন",saved:"সেভ হয়েছে",deleted:"মুছে ফেলা হয়েছে",logout:"লগআউট"}
+  en:{dashboard:"Dashboard",customers:"Customers",orders:"Orders",weborders:"Website Orders",products:"Products",messages:"Messages",inventory:"Inventory",suppliers:"Suppliers",purchases:"Purchases",boosting:"Boosting",couriers:"Couriers",income:"Income",expenses:"Expenses",dues:"Customer & Supplier Due",reports:"Reports",settings:"Settings",operations:"Operations",finance:"Finance",home:"Home",more:"More",newOrder:"+ New Order",welcome:"Welcome to",hi:"Hi",loginSub:"Business Manager — sign in to continue",loginBtn:"Login",saved:"Saved",deleted:"Deleted",logout:"Logout"},
+  bn:{dashboard:"ড্যাশবোর্ড",customers:"কাস্টমার",orders:"অর্ডার",weborders:"ওয়েবসাইট অর্ডার",products:"প্রোডাক্ট",messages:"মেসেজ",inventory:"ইনভেন্টরি",suppliers:"সাপ্লায়ার",purchases:"ক্রয়",boosting:"বুস্টিং",couriers:"কুরিয়ার",income:"আয়",expenses:"খরচ",dues:"কাস্টমার ও সাপ্লায়ার বকেয়া",reports:"রিপোর্ট",settings:"সেটিংস",operations:"অপারেশনস",finance:"ফাইন্যান্স",home:"হোম",more:"আরও",newOrder:"+ নতুন অর্ডার",welcome:"স্বাগতম",hi:"হাই",loginSub:"বিজনেস ম্যানেজার — চালিয়ে যেতে লগইন করুন",loginBtn:"লগইন",saved:"সেভ হয়েছে",deleted:"মুছে ফেলা হয়েছে",logout:"লগআউট"}
 };
 let LANG = "en";
 const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
@@ -285,7 +285,8 @@ function defaultState(){
       paymentMethods:["Cash","bKash","Nagad","Rocket","Bank Transfer","Other"],
       incomeCategories:["Product Sales","Delivery Charge Collected","Advance Payment","Customer Due Collection","Other Income"],
       expenseCategories:["Product Purchase","Facebook Boosting","Courier Expense","Packaging Cost","Staff Salary","Office Rent","Electricity Bill","Internet Bill","Return Loss","Damaged Product Loss","Other Expense"],
-      customerCategories:["New Customer","Interested","Order Confirmed","Follow-up Needed","No Response","Regular Customer","VIP Customer","Inactive Customer"]
+      customerCategories:["New Customer","Interested","Order Confirmed","Follow-up Needed","No Response","Regular Customer","VIP Customer","Inactive Customer"],
+      wooBridgeUrl:"https://script.google.com/macros/s/AKfycbwXsah2NXDWppsHUyJV1sEafpqHQhcZEg4nW1i0HadwtTpH0KqSwLB8NdivEqZXK8Vcjg/exec", wooSheetUrl:"https://docs.google.com/spreadsheets/d/1F8evJQAuenilYz2kFllM5cb6yets293UYppYEjT9VWs/edit", wooImportedIds:[], wooLastRows:[], wooLastSync:""
     },
     users:[{id:1,name:"Admin",role:"Owner",passcode:"1234"}],
     customers:[], messageLogs:[], products:[], variants:[], stockMovements:[],
@@ -295,7 +296,15 @@ function defaultState(){
 }
 let DB = load();
 function load(){
-  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.version===1) return d; } }catch(e){}
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.version===1){
+    // Fill in settings keys added by later versions (e.g. WooCommerce bridge) without touching saved values.
+    d.settings = Object.assign(defaultState().settings, d.settings||{});
+    // If the WooCommerce bridge was never configured on this device, use the baked-in live bridge.
+    var _ds = defaultState().settings;
+    if(!d.settings.wooBridgeUrl && _ds.wooBridgeUrl) d.settings.wooBridgeUrl = _ds.wooBridgeUrl;
+    if(!d.settings.wooSheetUrl && _ds.wooSheetUrl) d.settings.wooSheetUrl = _ds.wooSheetUrl;
+    return d;
+  } } }catch(e){}
   return defaultState();
 }
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
@@ -403,6 +412,265 @@ function deleteOrder(o){
   DB.payments = DB.payments.filter(p=>p.orderId!==o.id);
   DB.shipments = DB.shipments.filter(s=>s.orderId!==o.id);
   DB.orders = DB.orders.filter(x=>x.id!==o.id);
+}
+
+/* =====================================================================
+   WOOCOMMERCE / WEBSITE ORDERS — Google Apps Script bridge
+   WooCommerce webhook → Apps Script → Google Sheet → this panel.
+   The panel fetches the Sheet rows (JSON) from the bridge URL set in
+   Settings and imports each new Woo order exactly once.
+===================================================================== */
+/* Ready-to-paste Google Apps Script (shown in the setup guide).
+   NOTE: written without template literals on purpose — safe to embed. */
+const WOO_APPS_SCRIPT = [
+"// ============================================================",
+"//  Bilizza - WooCommerce -> Google Sheet Bridge",
+"//  WooCommerce webhook (Order created) -> ei Sheet-e order save hoy",
+"//  Bilizza panel ei Sheet thekei order pore import kore",
+"// ============================================================",
+"",
+"var HEADERS = ['Woo ID', 'Date', 'Customer Name', 'Phone', 'Email', 'Address',",
+"               'Items (text)', 'Items JSON', 'Subtotal', 'Shipping', 'Total',",
+"               'Woo Status', 'Payment Method'];",
+"",
+"function sheet_() {",
+"  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];",
+"  if (sh.getLastRow() === 0) sh.appendRow(HEADERS);",
+"  return sh;",
+"}",
+"",
+"function json_(obj) {",
+"  return ContentService.createTextOutput(JSON.stringify(obj))",
+"    .setMimeType(ContentService.MimeType.JSON);",
+"}",
+"",
+"// WooCommerce webhook ekhane POST kore",
+"function doPost(e) {",
+"  var lock = LockService.getScriptLock();",
+"  lock.waitLock(15000);",
+"  try {",
+"    var order = JSON.parse(e.postData.contents);",
+"    // Webhook toiri hole WooCommerce ekta ping pathay - seta order na",
+"    if (!order || !order.id) return json_({ ok: true, ping: true });",
+"    var sh = sheet_();",
+"    // একই order duibar save hobe na",
+"    var last = sh.getLastRow();",
+"    if (last > 1) {",
+"      var ids = sh.getRange(2, 1, last - 1, 1).getValues();",
+"      for (var i = 0; i < ids.length; i++) {",
+"        if (String(ids[i][0]) === String(order.id)) return json_({ ok: true, duplicate: true });",
+"      }",
+"    }",
+"    var b = order.billing || {};",
+"    var name = ((b.first_name || '') + ' ' + (b.last_name || '')).trim();",
+"    var address = [b.address_1, b.address_2, b.city, b.state, b.postcode, b.country]",
+"      .filter(function (x) { return x; }).join(', ');",
+"    var items = (order.line_items || []).map(function (it) {",
+"      return {",
+"        name: it.name || '',",
+"        sku: it.sku || '',",
+"        quantity: it.quantity || 1,",
+"        unitPrice: Number(it.price) || 0,",
+"        lineTotal: Number(it.total) || 0",
+"      };",
+"    });",
+"    var itemsText = items.map(function (it) { return it.name + ' x' + it.quantity; }).join(', ');",
+"    var subtotal = items.reduce(function (s, it) { return s + it.lineTotal; }, 0);",
+"    sh.appendRow([",
+"      order.id,",
+"      order.date_created || new Date().toISOString(),",
+"      name,",
+"      \"'\" + (b.phone || ''), // ' dile Sheet phone-er ager 0 kete fele na",
+"      b.email || '',",
+"      address,",
+"      itemsText,",
+"      JSON.stringify(items),",
+"      subtotal,",
+"      Number(order.shipping_total) || 0,",
+"      Number(order.total) || 0,",
+"      order.status || '',",
+"      order.payment_method_title || order.payment_method || ''",
+"    ]);",
+"    return json_({ ok: true, saved: order.id });",
+"  } catch (err) {",
+"    return json_({ ok: false, error: String(err) });",
+"  } finally {",
+"    lock.releaseLock();",
+"  }",
+"}",
+"",
+"// Bilizza panel ekhan theke sob order JSON hisebe pore",
+"function doGet() {",
+"  var sh = sheet_();",
+"  var values = sh.getDataRange().getValues();",
+"  var rows = [];",
+"  for (var i = 1; i < values.length; i++) {",
+"    var r = values[i];",
+"    var items = [];",
+"    try { items = JSON.parse(r[7] || '[]'); } catch (err) { items = []; }",
+"    rows.push({",
+"      wooId: r[0],",
+"      date: (r[1] instanceof Date) ? r[1].toISOString() : String(r[1] || ''),",
+"      customerName: r[2] || '',",
+"      phone: String(r[3] || '').replace(/^'/, ''),",
+"      email: r[4] || '',",
+"      address: r[5] || '',",
+"      itemsText: r[6] || '',",
+"      items: items,",
+"      subtotal: Number(r[8]) || 0,",
+"      shipping: Number(r[9]) || 0,",
+"      total: Number(r[10]) || 0,",
+"      wooStatus: r[11] || '',",
+"      paymentMethod: r[12] || ''",
+"    });",
+"  }",
+"  return json_({ ok: true, count: rows.length, rows: rows });",
+"}",
+""].join("\n");
+
+function wooNormName(s){ return String(s==null?"":s).trim().toLowerCase().replace(/\s+/g," "); }
+function wooDigits(s){ return String(s==null?"":s).replace(/[^\d]/g,""); }
+function wooFindProduct(it){
+  if(it && it.sku){
+    const sk = String(it.sku).trim().toLowerCase();
+    const bySku = DB.products.find(p=>p.sku && String(p.sku).trim().toLowerCase()===sk);
+    if(bySku) return bySku;
+  }
+  const n = wooNormName(it && it.name);
+  if(n) return DB.products.find(p=>wooNormName(p.name)===n) || null;
+  return null;
+}
+function wooMapPaymentMethod(pm){
+  const s = String(pm||"").toLowerCase();
+  if(s.includes("bkash")) return "bKash";
+  if(s.includes("nagad")) return "Nagad";
+  if(s.includes("rocket")) return "Rocket";
+  if(s.includes("bank")||s.includes("bacs")) return "Bank Transfer";
+  return "Cash";
+}
+/* Pure mapper: one Sheet row -> order data for createOrder(). */
+function wooRowToOrderData(row){
+  const items = [], unmatched = [];
+  (Array.isArray(row.items)?row.items:[]).forEach(it=>{
+    const qty = Math.max(1, int(it.quantity)||1);
+    let unit = num(it.unitPrice);
+    if(!unit && num(it.lineTotal)) unit = num(it.lineTotal)/qty;
+    const p = wooFindProduct(it);
+    if(p){
+      items.push({productId:p.id, productName:p.name, sku:p.sku||"", quantity:qty,
+        purchasePrice:num(p.purchasePrice), sellingPrice: unit||num(p.sellingPrice), variantId:null});
+    } else {
+      items.push({productId:null, productName:String(it.name||"Website product"), sku:it.sku||"", quantity:qty,
+        purchasePrice:0, sellingPrice:unit, variantId:null});
+      unmatched.push(String(it.name||""));
+    }
+  });
+  const subtotal = items.reduce((s,i)=>s+i.quantity*i.sellingPrice,0);
+  let deliveryCharge = num(row.shipping), discount = 0;
+  const total = num(row.total);
+  if(total>0){ // keep the panel total equal to what the website charged
+    const diff = Math.round((total - subtotal - deliveryCharge)*100)/100;
+    if(diff>0) deliveryCharge += diff; else if(diff<0) discount = -diff;
+  }
+  let orderDate = todayStr();
+  if(row.date){ const d = new Date(row.date); if(!isNaN(d.getTime())) orderDate = dstr(d); }
+  const notes = ["Website order #"+row.wooId+(row.wooStatus?" · Woo status: "+row.wooStatus:"")];
+  if(unmatched.length) notes.push("সতর্কতা: প্যানেলে মেলেনি এমন প্রোডাক্ট: "+unmatched.join(", ")+" — এই প্রোডাক্টগুলো প্যানেলে তৈরি/মিলিয়ে নিন, নইলে Confirmed করার সময় স্টক মিলবে না।");
+  return { items, discount, deliveryCharge, orderDate,
+    paymentMethod: wooMapPaymentMethod(row.paymentMethod), notes: notes.join("\n") };
+}
+function wooFindOrCreateCustomer(row, orderDate){
+  const digits = wooDigits(row.phone);
+  const existing = digits ? DB.customers.find(x=>wooDigits(x.phone)===digits) : null;
+  if(existing) return existing;
+  const c = {id:nid("customer"), name:String(row.customerName||"Website Customer"), phone:String(row.phone||""),
+    altPhone:"", fbLink:"", messengerLink:"", instagramLink:"", district:"Other", upazila:"",
+    address:String(row.address||""), category:"New Customer", productInterest:"",
+    firstContact:orderDate, lastContact:orderDate, notes:"Website (WooCommerce) অর্ডার থেকে তৈরি",
+    followUp:"", createdAt:orderDate};
+  DB.customers.push(c);
+  return c;
+}
+function wooImportedIdSet(){
+  const s = new Set();
+  DB.orders.forEach(o=>{ if(o.source==="Website" && o.wooId!=null && o.wooId!=="") s.add(String(o.wooId)); });
+  (DB.settings.wooImportedIds||[]).forEach(id=>s.add(String(id)));
+  return s;
+}
+function wooOrderForRow(row){
+  if(!row || row.wooId==null) return null;
+  return DB.orders.find(o=>o.source==="Website" && String(o.wooId)===String(row.wooId)) || null;
+}
+/* Import every not-yet-imported Sheet row as a normal panel order (status New).
+   Safe to run repeatedly — dedupe is by Woo order ID. */
+function importWooRows(rows){
+  if(!Array.isArray(DB.settings.wooImportedIds)) DB.settings.wooImportedIds = [];
+  const seen = wooImportedIdSet();
+  let imported = 0, skipped = 0;
+  (Array.isArray(rows)?rows:[]).forEach(row=>{
+    if(!row || row.wooId==null || row.wooId===""){ skipped++; return; }
+    const wid = String(row.wooId);
+    if(seen.has(wid)){ skipped++; return; }
+    const data = wooRowToOrderData(row);
+    const cust = wooFindOrCreateCustomer(row, data.orderDate);
+    createOrder(Object.assign({}, data, {
+      customerId: cust.id,
+      customerName: String(row.customerName||cust.name),
+      phone: String(row.phone||cust.phone||""),
+      address: String(row.address||""),
+      source: "Website",
+      wooId: row.wooId
+    }));
+    seen.add(wid);
+    DB.settings.wooImportedIds.push(row.wooId);
+    imported++;
+  });
+  return { imported, skipped };
+}
+function wooFetchRows(){
+  const url = (DB.settings.wooBridgeUrl||"").trim();
+  if(!url) return Promise.reject(new Error("Bridge URL সেট করা হয়নি — Settings থেকে সেট করুন।"));
+  return fetch(url).then(r=>{
+    if(!r.ok) throw new Error("Bridge থেকে উত্তর আসেনি (HTTP "+r.status+")");
+    return r.json();
+  }).then(j=>{
+    if(Array.isArray(j)) return j;
+    if(j && Array.isArray(j.rows)) return j.rows;
+    if(j && Array.isArray(j.data)) return j.data;
+    if(j && Array.isArray(j.orders)) return j.orders;
+    throw new Error("Sheet থেকে ঠিকমতো data আসেনি — Apps Script deployment ঠিক আছে তো?");
+  });
+}
+/* Shared setup guide (Settings + Website Orders pages). */
+function wooGuideHtml(){
+  const steps = [
+    "<b>Google Sheet তৈরি করুন:</b> sheets.new থেকে নতুন Sheet খুলুন, নাম দিন যেমন “Bilizza Website Orders”।",
+    "<b>Apps Script খুলুন:</b> Sheet-এর মেনু থেকে <b>Extensions → Apps Script</b>-এ যান। সেখানে আগে থেকে থাকা কোড মুছে ফেলে নিচের কোডটি পুরোটা পেস্ট করুন, তারপর Save (💾) করুন।",
+    "<b>Web app হিসেবে Deploy করুন:</b> <b>Deploy → New deployment → Web app</b> সিলেক্ট করুন। <i>Execute as:</i> <b>Me</b>, <i>Who has access:</i> <b>Anyone</b> — তারপর Deploy চাপুন। প্রথমবার অনুমতি চাইলে নিজের Google account দিয়ে Allow করুন। পাওয়া <b>Web app URL</b>-টি কপি করুন।",
+    "<b>প্যানেলে URL বসান:</b> এই প্যানেলের <b>Settings → WordPress / WooCommerce সংযোগ</b> ঘরে Bridge URL-এ ওই Web app URL-টি বসিয়ে সেভ করুন। Sheet-এর লিংকটিও চাইলে পাশের ঘরে রাখতে পারেন।",
+    "<b>WooCommerce webhook যোগ করুন:</b> WordPress Dashboard → <b>WooCommerce → Settings → Advanced → Webhooks → Add webhook</b>। Name: <i>Bilizza Sheet Bridge</i>, Status: <b>Active</b>, Topic: <b>Order created</b>, Delivery URL: <b>Web app URL-টি</b>, Secret: ফাঁকা রাখুন। Save webhook করুন।",
+    "<b>টেস্ট করুন:</b> ওয়েবসাইটে একটা টেস্ট অর্ডার দিন — Sheet-এ নতুন সারি আসবে। তারপর প্যানেলের <b>ওয়েবসাইট অর্ডার</b> পেজে “এখনই সিঙ্ক করুন” চাপলেই অর্ডারটি প্যানেলে চলে আসবে।",
+    "<i>নোট:</i> Apps Script-এর কোড কখনো বদলালে Deploy → Manage deployments থেকে <b>New version</b> দিয়ে আবার deploy করতে হবে, নইলে পুরনো কোডই চলবে।"
+  ];
+  return '<ol style="margin:0 0 14px;padding-left:20px;line-height:1.75;font-size:14px">'+
+      steps.map(s=>"<li>"+s+"</li>").join("")+"</ol>"+
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><b style="font-size:14px">Google Apps Script কোড (হুবহু পেস্ট করুন)</b>'+
+    '<button type="button" class="btn small woo-copy">কোডটি কপি করুন</button></div>'+
+    '<pre style="background:#0A1428;color:#CFE8FA;padding:14px;border-radius:12px;overflow:auto;font-size:12px;line-height:1.55;max-height:360px;white-space:pre;margin:0">'+esc(WOO_APPS_SCRIPT)+"</pre>";
+}
+function wireWooGuide(){
+  document.querySelectorAll(".woo-copy").forEach(b=>b.addEventListener("click",()=>{
+    const done = ()=>toast("কোড কপি হয়েছে");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(WOO_APPS_SCRIPT).then(done).catch(()=>{ fallbackCopy(); done(); });
+    } else { fallbackCopy(); done(); }
+    function fallbackCopy(){
+      const ta=document.createElement("textarea"); ta.value=WOO_APPS_SCRIPT;
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); }catch(e){}
+      ta.remove();
+    }
+  }));
 }
 
 /* ---------- purchases / suppliers ---------- */
@@ -659,6 +927,7 @@ const IC = {
   grid:"M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
   users:"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   doc:"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8",
+  globe:"M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM2 12h20M12 2a13.5 13.5 0 0 1 0 20 13.5 13.5 0 0 1 0-20z",
   box:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12",
   chat:"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z",
   layers:"M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
@@ -683,6 +952,7 @@ const NAV = [
   {id:"dashboard", icon:"grid"},
   {id:"customers", icon:"users"},
   {id:"orders", icon:"doc"},
+  {id:"weborders", icon:"globe"},
   {id:"products", icon:"box"},
   {sec:"operations"},
   {id:"messages", icon:"chat"},
@@ -1214,6 +1484,71 @@ function showInvoice(id){
     '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Close</button><button class="btn" id="invPrint">'+ic(IC.print,15)+' Print / Share</button></div>', true);
   $("#invPrint").addEventListener("click",()=>{ $("#printArea").innerHTML=html; window.print(); });
 }
+
+/* =====================================================================
+   WEBSITE ORDERS (WooCommerce → Google Sheet bridge)
+===================================================================== */
+VIEWS.weborders = function(){
+  const bridge = (DB.settings.wooBridgeUrl||"").trim();
+  const head = pageHead(t("weborders"), bridge ? '<button class="btn" id="wooSync">'+ic(IC.globe,16)+" এখনই সিঙ্ক করুন</button>" : "");
+  if(!bridge){
+    return head+
+    '<div class="card"><h3 style="margin-bottom:6px">ওয়েবসাইট এখনো সংযুক্ত নয়</h3>'+
+    '<p class="sub" style="margin-bottom:14px">WordPress / WooCommerce ওয়েবসাইটের অর্ডার Google Sheet হয়ে সরাসরি এই প্যানেলে আনতে নিচের গাইডটি অনুসরণ করুন। সেটআপ শেষে পাওয়া Bridge URL-টি <b>Settings → WordPress / WooCommerce সংযোগ</b> ঘরে বসালেই এই পেজে সিঙ্ক চালু হবে।</p>'+
+    wooGuideHtml()+"</div>";
+  }
+  const rows = (DB.settings.wooLastRows||[]).slice().sort((a,b)=>num(b.wooId)-num(a.wooId));
+  const importedSet = wooImportedIdSet();
+  const importedCount = rows.filter(r=>importedSet.has(String(r.wooId))).length;
+  const pendingCount = rows.length - importedCount;
+  const sheetBtn = (DB.settings.wooSheetUrl||"").trim()
+    ? ' <a class="btn gray" href="'+esc(DB.settings.wooSheetUrl)+'" target="_blank" rel="noopener">Google Sheet খুলুন</a>' : "";
+  const stats = '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">'+
+    [["Sheet-এ মোট অর্ডার", rows.length], ["ইম্পোর্ট হয়েছে", importedCount], ["অপেক্ষমাণ", pendingCount]].map(([label,val])=>
+      '<div class="card" style="flex:1;min-width:150px;padding:14px 18px"><div style="font-size:12.5px;color:var(--muted);font-weight:700">'+label+'</div><div style="font-size:24px;font-weight:800">'+val+"</div></div>").join("")+"</div>";
+  const trs = rows.map(r=>{
+    const o = wooOrderForRow(r);
+    const state = o
+      ? '<span class="chip" style="background:#2FA84F22;color:#1E7A38">ইম্পোর্ট হয়েছে ✓</span><div style="font-size:12px;color:var(--muted);margin-top:3px">প্যানেল অর্ডার: '+esc(o.orderNo)+"</div>"
+      : '<span class="chip" style="background:#F0A02022;color:#9A6A00">অপেক্ষমাণ</span>';
+    const itemsTxt = r.itemsText || (Array.isArray(r.items)? r.items.map(i=>(i.name||"")+" ×"+(i.quantity||1)).join(", ") : "");
+    return "<tr><td><b>#"+esc(r.wooId)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(String(r.date||"").slice(0,10))+"</div></td>"+
+      "<td>"+esc(r.customerName||"")+'<div style="color:var(--muted);font-size:12.5px">'+esc(r.phone||"")+"</div></td>"+
+      "<td>"+esc(itemsTxt)+"</td>"+
+      "<td>"+fmt(r.total)+"</td>"+
+      "<td>"+esc(r.wooStatus||"")+"</td>"+
+      "<td>"+state+"</td></tr>";
+  }).join("");
+  return head+
+  '<div id="wooMsg" style="display:none;background:#FDECEA;color:#B3261E;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px"></div>'+
+  stats+
+  '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">'+
+    '<h3>Google Sheet-এর অর্ডার</h3><div style="font-size:13px;color:var(--muted)">'+(DB.settings.wooLastSync? "সর্বশেষ সিঙ্ক: "+esc(DB.settings.wooLastSync) : "এখনো সিঙ্ক হয়নি")+sheetBtn+"</div></div>"+
+  (rows.length
+    ? '<div class="table-wrap"><table><thead><tr><th>Woo অর্ডার</th><th>কাস্টমার</th><th>প্রোডাক্ট</th><th>মোট</th><th>Woo Status</th><th>প্যানেলে</th></tr></thead><tbody>'+trs+'</tbody></table></div>'
+    : emptyState("কোনো Sheet অর্ডার লোড হয়নি","“এখনই সিঙ্ক করুন” চাপলে Google Sheet-এর সব অর্ডার এখানে দেখা যাবে এবং নতুন অর্ডারগুলো প্যানেলে ইম্পোর্ট হয়ে যাবে।"))+
+  '<p class="toolbar-note" style="margin-top:12px">সিঙ্ক করলে নতুন প্রতিটি ওয়েবসাইট অর্ডার প্যানেলে “New” স্ট্যাটাসে তৈরি হয় এবং Source থাকে “Website”। একই অর্ডার কখনো দুইবার ইম্পোর্ট হয় না। প্রোডাক্টের নাম/ SKU মিললে স্টক ও ক্রয়মূল্য অটোমেটিক মিলে যায়।</p></div>';
+};
+AFTER.weborders = function(){
+  wireWooGuide();
+  const btn = $("#wooSync");
+  if(!btn) return;
+  btn.addEventListener("click", ()=>{
+    btn.disabled = true; btn.textContent = "সিঙ্ক হচ্ছে…";
+    wooFetchRows().then(rows=>{
+      DB.settings.wooLastRows = rows.slice(-300);
+      DB.settings.wooLastSync = new Date().toLocaleString("en-GB");
+      const res = importWooRows(rows);
+      save();
+      toast(res.imported>0 ? res.imported+"টি নতুন অর্ডার ইম্পোর্ট হয়েছে" : "নতুন কোনো অর্ডার নেই — সব আপ টু ডেট");
+      rerender();
+    }).catch(err=>{
+      btn.disabled = false; btn.textContent = "আবার চেষ্টা করুন";
+      const m = $("#wooMsg");
+      if(m){ m.style.display = "block"; m.textContent = "সিঙ্ক ব্যর্থ হয়েছে: "+(err && err.message ? err.message : err); }
+    });
+  });
+};
 
 /* =====================================================================
    PRODUCTS
@@ -1778,6 +2113,16 @@ VIEWS.settings = function(){
     '<div class="field"><label>Language / ভাষা</label><select id="setLang"><option value="en"'+(LANG==="en"?" selected":"")+'>English</option><option value="bn"'+(LANG==="bn"?" selected":"")+'>বাংলা</option></select></div>'+
     '<div class="field"><label>New Login Passcode (blank = keep)</label><input id="setPass" type="password" placeholder="••••"></div>'+
   '</div><div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="setSave">Save Settings</button></div></div>'+
+  '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">WordPress / WooCommerce সংযোগ</h3>'+
+  '<p class="sub" style="margin-bottom:14px">ওয়েবসাইটের অর্ডার Google Sheet হয়ে এই প্যানেলে অটো-ইম্পোর্ট হয়। নিচের সেটআপ গাইড অনুযায়ী Google Apps Script তৈরি করে পাওয়া Web app URL-টি Bridge URL ঘরে বসান।</p>'+
+  '<div class="f-grid">'+
+    '<div class="field"><label>Bridge URL (Apps Script Web App)</label><input id="setWooBridge" value="'+esc(DB.settings.wooBridgeUrl||"")+'" placeholder="https://script.google.com/macros/s/…/exec"></div>'+
+    '<div class="field"><label>Google Sheet লিংক (শুধু দেখার জন্য)</label><input id="setWooSheet" value="'+esc(DB.settings.wooSheetUrl||"")+'" placeholder="https://docs.google.com/spreadsheets/d/…"></div>'+
+  '</div>'+
+  '<div class="modal-actions" style="justify-content:flex-start"><button class="btn" id="wooSave">সংযোগ সেভ করুন</button>'+
+  (DB.settings.wooBridgeUrl? '<button class="btn gray" id="wooGoSync">ওয়েবসাইট অর্ডার পেজে যান</button>' : "")+
+  '<button class="btn ghost" id="wooGuideToggle">সেটআপ গাইড দেখুন</button></div>'+
+  '<div id="wooGuideBox" style="display:none;margin-top:16px">'+wooGuideHtml()+'</div></div>'+
   '<div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:6px">Custom Lists</h3><p class="sub" style="margin-bottom:14px">Everything here is custom-addable. New items appear instantly in the related forms. Renaming a list item does not rewrite old records.</p>'+
     listManager("Product Categories","productCategories")+
     listManager("Courier Companies","couriers")+
@@ -1804,6 +2149,18 @@ AFTER.settings = function(){
     if(np){ DB.users[0].passcode=np; }
     save(); setLang($("#setLang").value); toast(t("saved"));
   });
+  const wooSv=$("#wooSave"); if(wooSv) wooSv.addEventListener("click",()=>{
+    DB.settings.wooBridgeUrl=$("#setWooBridge").value.trim();
+    DB.settings.wooSheetUrl=$("#setWooSheet").value.trim();
+    save(); toast(t("saved")); rerender();
+  });
+  const wooGt=$("#wooGuideToggle"); if(wooGt) wooGt.addEventListener("click",()=>{
+    const box=$("#wooGuideBox"); const open=box.style.display!=="none";
+    box.style.display=open?"none":"block";
+    wooGt.textContent=open?"সেটআপ গাইড দেখুন":"সেটআপ গাইড লুকান";
+  });
+  const wooGo=$("#wooGoSync"); if(wooGo) wooGo.addEventListener("click",()=>go("weborders"));
+  wireWooGuide();
   document.querySelectorAll("[data-ladd]").forEach(b=>b.addEventListener("click",()=>{
     const key=b.getAttribute("data-ladd"); const inp=$("#ladd-"+key); const v=inp.value.trim();
     if(!v) return;
