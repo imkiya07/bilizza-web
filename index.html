@@ -1826,17 +1826,50 @@ VIEWS.boosting = function(){
       .map(([l,v,cl])=>'<div class="stat-tile '+cl+'" style="box-shadow:none;border:1px solid var(--line)"><div class="lbl">'+l+'</div><div class="val" style="font-size:19px">'+v+'</div></div>').join("")+
     '</div>'+(c.notes?'<p class="toolbar-note" style="margin-top:10px">'+esc(c.notes)+'</p>':"")+'</div>';
   }).join("");
-  return pageHead(t("boosting"), '<button class="btn" id="bAdd">'+ic(IC.plus,16)+' Add Campaign</button>')+
-  '<p class="toolbar-note" style="margin-bottom:12px">Manual entry in v1 — Meta Ads API sync comes later. Profit deducts estimated product cost (from the linked product\'s cost ratio), ad spend and shows ROAS.</p>'+
+  return pageHead(t("boosting"), '<button class="btn gray" id="bSync">Sync from Facebook</button> <button class="btn" id="bAdd">'+ic(IC.plus,16)+' Add Campaign</button>')+
+  '<p class="toolbar-note" style="margin-bottom:12px">"Sync from Facebook" pulls live campaign data (spend, messages, orders, revenue) through the bridge. Delivered / cancelled / returned counts stay manual — Facebook does not know your courier results. Profit deducts estimated product cost (from the linked product\'s cost ratio), ad spend and shows ROAS.</p>'+
   (list.length? cards : '<div class="card">'+emptyState("No campaigns yet","Add a boosting campaign to track cost per order and ROAS.")+'</div>');
 };
 AFTER.boosting = function(){
   $("#bAdd").addEventListener("click",()=>openCampaignForm());
+  const bs=$("#bSync"); if(bs) bs.addEventListener("click", syncFbAds);
   document.querySelectorAll("[data-bedit]").forEach(b=>b.addEventListener("click",()=>openCampaignForm(byId(DB.campaigns,b.getAttribute("data-bedit")))));
   document.querySelectorAll("[data-bdel]").forEach(b=>b.addEventListener("click",()=>{
     confirmDlg("Delete campaign?","This campaign record will be removed.",()=>{ DB.campaigns=DB.campaigns.filter(x=>x.id!==int(b.getAttribute("data-bdel"))); save(); toast(t("deleted")); rerender(); });
   }));
 };
+async function syncFbAds(){
+  const url=(DB.settings.wooBridgeUrl||"").trim();
+  if(!url){ toast("আগে Settings-এ Bridge URL বসান"); return; }
+  toast("Facebook থেকে সিঙ্ক হচ্ছে…");
+  let data;
+  try{
+    const r=await fetch(url+(url.includes("?")?"&":"?")+"type=ads",{method:"GET"});
+    data=await r.json();
+  }catch(e){ toast("সিঙ্ক হয়নি — নেটওয়ার্ক সমস্যা"); return; }
+  if(!data || !data.ok){
+    if(data && data.error==="META_NOT_CONFIGURED") toast("Facebook এখনো connect হয়নি — Boss-কে বলুন");
+    else toast("সিঙ্ক হয়নি: "+((data&&data.error)||"unknown"));
+    return;
+  }
+  let created=0, updated=0;
+  (data.campaigns||[]).forEach(fc=>{
+    const ex=DB.campaigns.find(x=>x.fbId && String(x.fbId)===String(fc.fbId));
+    const fbFields={name:fc.name||"", objective:fc.objective||"Messages",
+      startDate:fc.startDate||todayStr(), endDate:fc.endDate||"",
+      adSpend:num(fc.adSpend), totalMessages:int(fc.totalMessages),
+      confirmedOrders:int(fc.confirmedOrders), attributedRevenue:num(fc.attributedRevenue)};
+    if(ex){ Object.assign(ex, fbFields); updated++; }
+    else {
+      DB.campaigns.push(Object.assign({id:nid("campaign"), fbId:String(fc.fbId), productId:null, productName:"",
+        budget:0, interestedCustomers:0, deliveredOrders:0, cancelledOrders:0, returnedOrders:0, notes:""}, fbFields));
+      created++;
+    }
+  });
+  save();
+  toast("সিঙ্ক হয়েছে ✓ নতুন "+created+"টি, আপডেট "+updated+"টি campaign");
+  rerender();
+}
 function openCampaignForm(c){
   c=c||{};
   formModal(c.id?"Edit Campaign":"Add Campaign","Manual boosting entry",
@@ -1864,6 +1897,7 @@ function openCampaignForm(c){
       confirmedOrders:int(data.confirmedOrders), deliveredOrders:int(data.deliveredOrders),
       cancelledOrders:int(data.cancelledOrders), returnedOrders:int(data.returnedOrders),
       attributedRevenue:num(data.attributedRevenue), notes:data.notes};
+    rec.fbId = c.fbId || "";
     if(c.id) Object.assign(byId(DB.campaigns,c.id), rec);
     else { rec.id=nid("campaign"); DB.campaigns.push(rec); }
     return true;
