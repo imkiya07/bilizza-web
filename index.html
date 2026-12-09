@@ -185,6 +185,12 @@ tr:hover td{background:#F7FCFF}
 @media print{ #printArea .parcel-label{width:4in;height:6in;max-width:none} }
 @media(max-width:900px){ .inbox-grid{grid-template-columns:1fr!important} }
 
+/* ---------- sales chart (reports) ---------- */
+.bars.chart{height:154px}
+.bar-val{font-size:10.5px;font-weight:700;color:#41586A;white-space:nowrap}
+.bars.chart .bar-lbl{font-size:10.5px;line-height:1.3;text-align:center}
+.bars.chart .bar{max-width:56px}
+
 /* ---------- invoice print ---------- */
 #printArea{display:none}
 @media print{
@@ -795,6 +801,108 @@ function showParcelLabel(o, sh){
   $("#lblPrint").addEventListener("click",()=>{ $("#printArea").innerHTML=html; window.print(); });
 }
 
+/* =====================================================================
+   FRAUD CHECK — ফোন নম্বর ধরে কাস্টমারের আগের অর্ডার ইতিহাস
+   Match হয় ফোনের শেষ 10 digit দিয়ে (waPhone-এর মতোই normalise করে)।
+===================================================================== */
+function phoneKey10(p){ const d=String(p||"").replace(/[^\d]/g,""); return d.length>10 ? d.slice(-10) : d; }
+function customerHistory(phone, excludeOrderId){
+  const key = phoneKey10(phone);
+  const os = key ? DB.orders.filter(o=>phoneKey10(o.phone)===key && o.id!==excludeOrderId) : [];
+  const delivered = os.filter(o=>o.status==="Delivered").length;
+  const cancelled = os.filter(o=>o.status==="Cancelled").length;
+  const returned  = os.filter(o=>o.status==="Returned").length;
+  const completed = delivered+cancelled+returned;
+  const rate = completed ? Math.round(delivered/completed*100) : null;
+  return {total:os.length, delivered, cancelled, returned, rate};
+}
+/* Badge rules: ইতিহাস নেই → নতুন · রিটার্ন 2+ বা সফলতার হার <50% (3+ অর্ডারে) → ঝুঁকিপূর্ণ ·
+   রিটার্ন/ক্যানসেল থাকলেই → সতর্ক · ডেলিভারি আছে, বাজে রেকর্ড নেই → ভালো */
+function fraudBadge(phone, excludeOrderId){
+  const h = customerHistory(phone, excludeOrderId);
+  let label, color;
+  if(!h.total){ label="নতুন কাস্টমার"; color="#54687A"; }
+  else if(h.returned>=2 || (h.total>=3 && h.rate!==null && h.rate<50)){ label="⚠ ঝুঁকিপূর্ণ"; color="#E5534B"; }
+  else if(h.returned+h.cancelled>=1){ label="সতর্ক"; color="#9A6A00"; }
+  else if(h.delivered>=1){ label="✓ ভালো কাস্টমার"; color="#2FA84F"; }
+  else { label="নতুন কাস্টমার"; color="#54687A"; }
+  return {h, label, color};
+}
+function fraudChipHtml(phone, excludeOrderId){
+  const b = fraudBadge(phone, excludeOrderId);
+  return '<span class="chip" style="background:'+b.color+'22;color:'+b.color+'">'+esc(b.label)+'</span>';
+}
+function fraudSummaryHtml(phone, excludeOrderId){
+  const b = fraudBadge(phone, excludeOrderId); const h = b.h;
+  const txt = !h.total ? "এই নম্বরে আগের কোনো অর্ডার পাওয়া যায়নি।"
+    : "মোট "+h.total+"টি অর্ডার · ডেলিভারি "+h.delivered+"টি · ক্যানসেল "+h.cancelled+"টি · রিটার্ন "+h.returned+"টি"+(h.rate!==null ? " · সফলতার হার "+h.rate+"%" : "");
+  return fraudChipHtml(phone, excludeOrderId)+' <span>'+esc(txt)+'</span>';
+}
+
+/* =====================================================================
+   RETURN RESTOCK — ফেরত পার্সেলের পণ্য আবার বিক্রির স্টকে
+   Stock ledger-এ "Returned" movement-ই onHand বাড়ায় (stockOf দেখুন)।
+   Delivered→Returned (resellable) flow আগে থেকেই movement যোগ করে —
+   সেটা থাকলে আবার যোগ হয় না; flag শুধু একবারই restock নিশ্চিত করে।
+===================================================================== */
+function orderHasMove(o, type){ return DB.stockMovements.some(m=>m.refType==="order" && m.refId===o.id && m.type===type); }
+function isRestocked(o){
+  if(!o || o.status!=="Returned") return false;
+  if(o.restocked) return true;
+  return orderHasMove(o, "Returned");
+}
+function doRestock(o){
+  if(!o || o.status!=="Returned" || isRestocked(o)) return;
+  if(orderHasMove(o, "Sale")){
+    for(const it of o.items) move(it.productId, "Returned", it.quantity, "Order "+o.orderNo+" returned parcel restocked (manual)", "order", o.id);
+    o.restocked = true; save(); toast("স্টকে ফেরত নেওয়া হয়েছে ✓"); rerender();
+  } else {
+    // অর্ডার কখনো ডেলিভারি হয়নি — পণ্য onHand থেকে বেরোয়নি, যোগ করার কিছু নেই
+    o.restocked = true; save(); toast("এই অর্ডারের পণ্য আগেই available স্টকে ছিল ✓"); rerender();
+  }
+}
+
+/* =====================================================================
+   STUCK ORDERS — কুরিয়ার/ট্র্যাকিং ছাড়া 2+ দিন ঝুলে থাকা অর্ডার
+   Panel-এর Pending/On-hold-এর সমতুল্য ধাপ: New / Confirmed / Processing
+===================================================================== */
+function stuckOrders(){
+  const done = DB.settings.followupDone || {};
+  const out = [];
+  for(const o of DB.orders){
+    if(!["New","Confirmed","Processing"].includes(o.status)) continue;
+    const days = Math.floor((new Date(todayStr()) - new Date(o.orderDate)) / 86400000);
+    if(!(days>=2)) continue;
+    if(o.trackingId) continue;
+    if(DB.shipments.some(s=>s.orderId===o.id)) continue;
+    const key = "stuck-"+o.id+"-"+o.orderDate;
+    if(done[key]) continue;
+    out.push({o, days, key});
+  }
+  return out.sort((a,b)=>b.days-a.days);
+}
+
+/* =====================================================================
+   SALES CHART DATA — panel যেভাবে sales গোনে (ACTIVE_SALES_STATUSES +
+   orderTotal, orderDate ধরে) ঠিক সেভাবেই দৈনিক/সাপ্তাহিক মোট
+===================================================================== */
+function salesSeries(){
+  const days = [];
+  for(let i=13;i>=0;i--){
+    const d = addDays(new Date(), -i); const ds = dstr(d);
+    const v = DB.orders.filter(o=>o.orderDate===ds && ACTIVE_SALES_STATUSES(o)).reduce((s,o)=>s+orderTotal(o),0);
+    days.push({label:d.toLocaleDateString("en-US",{weekday:"short"}), value:v, date:ds, today:i===0});
+  }
+  const weeks = [];
+  for(let w=7;w>=0;w--){
+    const end = addDays(new Date(), -w*7), start = addDays(new Date(), -(w*7+6));
+    const ss = dstr(start), es = dstr(end);
+    const v = DB.orders.filter(o=>o.orderDate>=ss && o.orderDate<=es && ACTIVE_SALES_STATUSES(o)).reduce((s,o)=>s+orderTotal(o),0);
+    weeks.push({label:start.toLocaleDateString("en-US",{month:"short", day:"numeric"})+" – "+end.toLocaleDateString("en-US",{month:"short", day:"numeric"}), value:v, date:ss+" → "+es, today:w===0});
+  }
+  return {days, weeks};
+}
+
 /* ---------- purchases / suppliers ---------- */
 function createPurchase(data){
   const p = Object.assign({id:nid("purchase"), supplierId:null, date:todayStr(), paymentMethod:"Cash",
@@ -1265,6 +1373,7 @@ function setLang(l){ LANG=l; DB.settings.language=l; save(); document.querySelec
    CUSTOMERS
 ===================================================================== */
 let custQuery="", custDistrict="", custCategory="";
+let fraudPhone="", fraudResultHtml="";
 VIEWS.customers = function(){
   let list = DB.customers.slice().sort((a,b)=>b.id-a.id);
   if(custQuery) list=list.filter(c=>(c.name+" "+c.phone+" "+(c.district||"")).toLowerCase().includes(custQuery.toLowerCase()));
@@ -1278,6 +1387,10 @@ VIEWS.customers = function(){
     '<td style="white-space:nowrap"><button class="btn small gray" data-cview="'+c.id+'">View</button> <button class="btn small ghost" data-cedit="'+c.id+'">Edit</button> <button class="btn small danger" data-cdel="'+c.id+'">Delete</button></td></tr>';
   }).join("");
   return pageHead(t("customers"), '<button class="btn" id="cAdd">'+ic(IC.plus,16)+' Add Customer</button>')+
+  '<div class="card" style="margin-bottom:16px"><h3>🔍 কাস্টমার যাচাই — Fraud Check</h3>'+
+  '<p class="sub">ফোন নম্বর দিলেই এই নম্বরের আগের সব অর্ডারের ইতিহাস দেখা যাবে — কয়টা ডেলিভারি, কয়টা ক্যানসেল, কয়টা রিটার্ন আর সফলতার হার। নতুন অর্ডার নেওয়ার আগে যাচাই করে নিন।</p>'+
+  '<div class="searchbar" style="margin:12px 0 0"><input type="search" id="fcPhone" placeholder="ফোন নম্বর লিখুন (01XXXXXXXXX)" value="'+esc(fraudPhone)+'"><button class="btn" id="fcGo">যাচাই করুন</button></div>'+
+  (fraudResultHtml ? '<div style="margin-top:12px;background:#F7FCFF;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px">'+fraudResultHtml+'</div>' : "")+'</div>'+
   '<div class="card">'+ searchBar("cSearch","Search name, phone, district…",
     '<select id="cDist"><option value="">All Districts</option>'+DISTRICTS.map(d=>'<option'+(custDistrict===d?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select>'+
     '<select id="cCat"><option value="">All Categories</option>'+DB.settings.customerCategories.map(d=>'<option'+(custCategory===d?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select>')+
@@ -1299,6 +1412,16 @@ AFTER.customers = function(){
     });
   }));
   document.querySelectorAll("[data-cview]").forEach(b=>b.addEventListener("click",()=>openCustomerProfile(int(b.getAttribute("data-cview")))));
+  const fcGo=$("#fcGo"), fcIn=$("#fcPhone");
+  const runFraud=()=>{
+    const p=(fcIn.value||"").trim(); fraudPhone=p;
+    if(phoneKey10(p).length<10){ fraudResultHtml='<b style="color:var(--danger)">সঠিক ফোন নম্বর দিন (কমপক্ষে 10 digit)</b>'; rerender(); return; }
+    const cust = DB.customers.find(c=>phoneKey10(c.phone)===phoneKey10(p));
+    fraudResultHtml = (cust? '<div style="margin-bottom:6px"><b>'+esc(cust.name)+'</b> <span style="color:var(--muted)">('+esc(cust.phone)+(cust.district?' · '+esc(cust.district):"")+')</span></div>' : "") + fraudSummaryHtml(p, null);
+    rerender();
+  };
+  if(fcGo) fcGo.addEventListener("click", runFraud);
+  if(fcIn) fcIn.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); runFraud(); } });
 };
 function openCustomerForm(c){
   c = c || {};
@@ -1459,7 +1582,8 @@ VIEWS.orders = function(){
     '<td>'+o.items.map(i=>esc(i.productName)+" ×"+i.quantity).join("<br>")+'</td>'+
     '<td>'+statusChip(o.status)+'</td><td>'+fmt(orderTotal(o))+'</td>'+
     '<td>'+(orderDue(o)>0?'<b style="color:var(--danger)">'+fmt(orderDue(o))+'</b>':fmt(0))+'</td>'+
-    '<td style="white-space:nowrap"><button class="btn small gray" data-oview="'+o.id+'">View</button> <button class="btn small ghost" data-oinv="'+o.id+'">Invoice</button> <button class="btn small ghost" data-olabel="'+o.id+'">Label</button> <button class="btn small ghost" data-otrack="'+o.id+'">Tracking link</button></td></tr>').join("");
+    '<td style="white-space:nowrap"><button class="btn small gray" data-oview="'+o.id+'">View</button> <button class="btn small ghost" data-oinv="'+o.id+'">Invoice</button> <button class="btn small ghost" data-olabel="'+o.id+'">Label</button> <button class="btn small ghost" data-otrack="'+o.id+'">Tracking link</button>'+
+    (o.status==="Returned" ? (isRestocked(o) ? ' <span class="chip" style="background:#2FA84F22;color:#2FA84F">Restocked ✓</span>' : ' <button class="btn small" style="background:var(--teal)" data-orestock="'+o.id+'">Restock</button>') : "")+'</td></tr>').join("");
   return pageHead(t("orders"), '<button class="btn gray" id="oSyncTrack">Sync Tracking</button> <button class="btn" id="oAdd">'+ic(IC.plus,16)+' New Order</button>')+
   '<div class="card">'+ searchBar("oSearch","Search order no, customer, phone…",
     '<select id="oStatus"><option value="">All Statuses</option>'+ORDER_STATUSES.map(s=>'<option'+(ordStatus===s?" selected":"")+'>'+esc(s)+'</option>').join("")+'</select>')+
@@ -1476,6 +1600,7 @@ AFTER.orders = function(){
   document.querySelectorAll("[data-oinv]").forEach(b=>b.addEventListener("click",()=>showInvoice(int(b.getAttribute("data-oinv")))));
   document.querySelectorAll("[data-olabel]").forEach(b=>b.addEventListener("click",()=>showParcelLabel(orderById(b.getAttribute("data-olabel")))));
   document.querySelectorAll("[data-otrack]").forEach(b=>b.addEventListener("click",()=>{ const o=orderById(b.getAttribute("data-otrack")); if(o) copyText(trackingLink(o), "Tracking link কপি হয়েছে ✓"); }));
+  document.querySelectorAll("[data-orestock]").forEach(b=>b.addEventListener("click",()=>{ const o=orderById(b.getAttribute("data-orestock")); if(o) doRestock(o); }));
 };
 function orderItemRow(it){
   it = it||{};
@@ -1559,6 +1684,7 @@ function openOrderDetail(id){
   const ship=DB.shipments.find(s=>s.orderId===id);
   const nextStatuses = ORDER_STATUSES.filter(s=>s!==o.status);
   openModal('<h3>Order '+esc(o.orderNo)+' '+statusChip(o.status)+'</h3><p class="msub">'+esc(o.orderDate)+' · '+esc(o.customerName)+' · '+esc(o.phone)+'</p>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#F7FCFF;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13.5px"><span style="font-weight:700;color:#41586A">কাস্টমার যাচাই:</span>'+fraudSummaryHtml(o.phone, o.id)+'</div>'+
     '<div class="kv"><div><span>Address</span><b>'+esc(o.address||"—")+'</b></div><div><span>Courier</span><b>'+esc(o.courierName||"—")+(o.trackingId?" · "+esc(o.trackingId):"")+'</b></div>'+
     '<div><span>Payment Method</span><b>'+esc(o.paymentMethod||"—")+'</b></div><div><span>Delivery Date</span><b>'+esc(o.deliveryDate||"—")+'</b></div></div>'+
     '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>'+
@@ -1580,9 +1706,13 @@ function openOrderDetail(id){
     '<h4 style="margin:16px 0 4px">Shipment</h4>'+
     (ship? '<p style="font-size:14.5px">'+esc(ship.courierName)+' · '+esc(ship.trackingId||"")+' · '+statusChip(ship.status)+' · COD '+fmt(ship.codAmount)+' · Courier paid '+fmt(ship.courierPayment)+'</p>'
          : '<button class="btn small gray" id="odShip">Create Shipment</button>')+
+    (o.status==="Returned" ? '<h4 style="margin:16px 0 4px">Return Restock — ফেরত পার্সেল</h4>'+
+      (isRestocked(o)
+        ? '<p style="font-size:14.5px"><span class="chip" style="background:#2FA84F22;color:#2FA84F">Restocked ✓</span> <span class="toolbar-note">ফেরত আসা পণ্য আবার বিক্রির স্টকে যোগ হয়েছে।</span></p>'
+        : '<p class="toolbar-note" style="margin-bottom:8px">পার্সেল ফেরত এসে গেলে পণ্যগুলো আবার বিক্রির স্টকে নিন — একবারই করা যাবে।</p><button class="btn small" style="background:var(--teal)" id="odRestock">Restock — স্টকে ফেরত নিন</button>') : "")+
     '<h4 style="margin:16px 0 4px">Status History</h4><div class="timeline">'+
       o.statusLogs.map(l=>'<div><span class="tdot"></span><span>'+(l.from?esc(l.from)+' → ':"")+ '<b>'+esc(l.to)+'</b> · '+esc(l.at)+'</span></div>').join("")+'</div>'+
-    '<div class="modal-actions"><button class="btn danger" id="odDel">Delete Order</button><button class="btn ghost" id="odInv">'+ic(IC.print,15)+' Invoice</button><button class="btn gray" id="odEdit">Edit</button><button class="btn gray" onclick="closeModal()">Close</button></div>', true);
+    '<div class="modal-actions"><button class="btn danger" id="odDel">Delete Order</button><button class="btn ghost" id="odInv">'+ic(IC.print,15)+' Invoice</button><button class="btn ghost" id="odLabel">'+ic(IC.print,15)+' Label</button><button class="btn gray" id="odEdit">Edit</button><button class="btn gray" onclick="closeModal()">Close</button></div>', true);
   document.querySelectorAll("[data-st]").forEach(b=>b.addEventListener("click",()=>{
     const ns=b.getAttribute("data-st");
     const doChange=(resellable)=>{
@@ -1600,20 +1730,25 @@ function openOrderDetail(id){
   $("#odPay").addEventListener("click",()=>openPaymentForm({orderId:id, customerId:o.customerId, amount:orderDue(o)||""}));
   const sh=$("#odShip"); if(sh) sh.addEventListener("click",()=>openShipmentForm(null,id));
   $("#odInv").addEventListener("click",()=>showInvoice(id));
+  $("#odLabel").addEventListener("click",()=>showParcelLabel(o));
+  const odRs=$("#odRestock"); if(odRs) odRs.addEventListener("click",()=>{ doRestock(o); openOrderDetail(id); });
   $("#odEdit").addEventListener("click",()=>openOrderForm(o));
   $("#odDel").addEventListener("click",()=>confirmDlg("Delete order "+o.orderNo+"?","Stock effects and payments of this order will be reversed/removed.",()=>{ deleteOrder(o); save(); toast(t("deleted")); rerender(); }));
 }
 function showInvoice(id){
   const o=orderById(id); if(!o) return;
   const html='<div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;padding:24px;color:#000">'+
-    '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:26px;font-weight:800">'+esc(DB.settings.businessName)+'</div><div style="color:#555">Business Manager · Facebook Page: '+esc(DB.settings.businessName)+'</div></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:26px;font-weight:800">'+esc(DB.settings.businessName)+'</div><div style="color:#555">WhatsApp: +880 1749-301714 · Facebook Page: '+esc(DB.settings.businessName)+'</div></div>'+
     '<div style="text-align:right"><div style="font-size:18px;font-weight:700">INVOICE</div><div>'+esc(o.orderNo)+'</div><div>'+esc(o.orderDate)+'</div></div></div>'+
     '<hr style="margin:14px 0"><div><b>Bill to:</b> '+esc(o.customerName)+' · '+esc(o.phone)+'<br>'+esc(o.address||"")+'</div>'+
     '<table style="width:100%;border-collapse:collapse;margin-top:14px"><thead><tr><th style="border-bottom:2px solid #000;text-align:left;padding:6px">Product</th><th style="border-bottom:2px solid #000;padding:6px">Qty</th><th style="border-bottom:2px solid #000;padding:6px;text-align:right">Price</th><th style="border-bottom:2px solid #000;padding:6px;text-align:right">Total</th></tr></thead><tbody>'+
     o.items.map(i=>'<tr><td style="padding:6px;border-bottom:1px solid #ddd">'+esc(i.productName)+'</td><td style="padding:6px;text-align:center;border-bottom:1px solid #ddd">'+i.quantity+'</td><td style="padding:6px;text-align:right;border-bottom:1px solid #ddd">'+fmt(i.sellingPrice)+'</td><td style="padding:6px;text-align:right;border-bottom:1px solid #ddd">'+fmt(i.quantity*i.sellingPrice)+'</td></tr>').join("")+
     '</tbody></table>'+
-    '<div style="text-align:right;margin-top:12px;line-height:1.9">Subtotal: '+fmt(orderSubtotal(o))+'<br>Discount: −'+fmt(o.discount||0)+'<br>Delivery: '+fmt(o.deliveryCharge||0)+'<br><b style="font-size:17px">Total: '+fmt(orderTotal(o))+'</b><br>Paid: '+fmt(orderPaid(o))+'<br><b>Due: '+fmt(orderDue(o))+'</b></div>'+
-    '<p style="margin-top:22px;color:#555;font-size:13px">Thank you for shopping with '+esc(DB.settings.businessName)+'.</p></div>';
+    '<div style="text-align:right;margin-top:12px;line-height:1.9">Subtotal: '+fmt(orderSubtotal(o))+'<br>Discount: −'+fmt(o.discount||0)+'<br>Delivery Charge: '+fmt(o.deliveryCharge||0)+'<br><b style="font-size:17px">Grand Total: '+fmt(orderTotal(o))+'</b><br>Paid: '+fmt(orderPaid(o))+'<br><b>Due: '+fmt(orderDue(o))+'</b></div>'+
+    '<div style="margin-top:14px;padding:10px 12px;border:1.5px solid #000;border-radius:6px;font-size:14.5px">'+(orderDue(o)>0
+      ? '<b>Payment: Cash on Delivery</b> — ডেলিভারির সময় অনুগ্রহ করে <b>'+fmt(orderDue(o))+'</b> পরিশোধ করুন।'
+      : '<b>Payment: PAID</b> — সম্পূর্ণ টাকা পরিশোধ করা হয়েছে।')+'</div>'+
+    '<p style="margin-top:22px;color:#555;font-size:13px">ধন্যবাদ! '+esc(DB.settings.businessName)+' থেকে কেনাকাটা করার জন্য। যেকোনো প্রয়োজনে WhatsApp করুন: +880 1749-301714</p></div>';
   openModal('<h3>Invoice '+esc(o.orderNo)+'</h3><div style="border:1.5px solid var(--line);border-radius:14px;margin-top:10px">'+html+'</div>'+
     '<div class="modal-actions"><button class="btn gray" onclick="closeModal()">Close</button><button class="btn" id="invPrint">'+ic(IC.print,15)+' Print / Share</button></div>', true);
   $("#invPrint").addEventListener("click",()=>{ $("#printArea").innerHTML=html; window.print(); });
@@ -2240,6 +2375,16 @@ AFTER.dues = function(){
    REPORTS
 ===================================================================== */
 let repRangeKey="month", repCustom=null;
+let salesChartMode="days";
+function salesChartCardHtml(){
+  const s = salesSeries();
+  const data = salesChartMode==="weeks" ? s.weeks : s.days;
+  const max = Math.max(1, ...data.map(x=>x.value));
+  const bars = data.map(x=>'<div class="bar-col"><div class="bar-val">'+(x.value ? fmt(x.value) : "")+'</div><div class="bar'+(x.today ? " today" : "")+'" style="height:'+Math.max(3,Math.round(x.value/max*92))+'px" title="'+esc(x.date)+': '+fmt(x.value)+'"></div><div class="bar-lbl">'+esc(x.label)+'</div></div>').join("");
+  return '<div class="card report-sec"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">বিক্রির চার্ট — Sales Chart</h3>'+
+  '<div class="pills"><button class="pill'+(salesChartMode==="days" ? " active" : "")+'" data-scmode="days">দৈনিক · শেষ ১৪ দিন</button><button class="pill'+(salesChartMode==="weeks" ? " active" : "")+'" data-scmode="weeks">সাপ্তাহিক · শেষ ৮ সপ্তাহ</button></div></div>'+
+  '<p class="sub" style="margin:4px 0 2px">ক্যানসেল/রিটার্ন/এক্সচেঞ্জ বাদে মোট বিক্রি — প্যানেলের বাকি হিসাবের মতোই</p><div class="bars chart">'+bars+'</div></div>';
+}
 function tableHTML(headers, rows){
   if(!rows.length) return '<p class="toolbar-note">No data in this period.</p>';
   return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join("")+'</tr></thead><tbody>'+
@@ -2257,6 +2402,8 @@ VIEWS.reports = function(){
   const byProd={};
   osInRange.filter(ACTIVE_SALES_STATUSES).forEach(o=>o.items.forEach(i=>{ const k=i.productName; byProd[k]=byProd[k]||{qty:0,rev:0,cost:0}; byProd[k].qty+=i.quantity; byProd[k].rev+=i.quantity*i.sellingPrice; byProd[k].cost+=i.quantity*i.purchasePrice; }));
   const prodRows=Object.entries(byProd).sort((a,b)=>b[1].rev-a[1].rev).map(([k,v])=>[esc(k), v.qty, fmt(v.rev), fmt(v.rev-v.cost)]);
+  const top5Qty=Object.entries(byProd).sort((a,b)=>b[1].qty-a[1].qty).slice(0,5).map(([k,v])=>[esc(k), v.qty, fmt(v.rev)]);
+  const top5Rev=Object.entries(byProd).sort((a,b)=>b[1].rev-a[1].rev).slice(0,5).map(([k,v])=>[esc(k), fmt(v.rev), v.qty]);
   // category-wise
   const byCat={};
   osInRange.filter(ACTIVE_SALES_STATUSES).forEach(o=>o.items.forEach(i=>{ const p=productById(i.productId); const k=p?p.category:"(deleted product)"; byCat[k]=(byCat[k]||0)+i.quantity*i.sellingPrice; }));
@@ -2291,6 +2438,8 @@ VIEWS.reports = function(){
     '<div class="pnl-row total"><span>Net Profit</span><span>'+fmt(pnl.netProfit)+'</span></div>'+
     '<div class="pnl-row"><span>Actual Cash Collected (payments + other income)</span><b>'+fmt(pnl.cashCollection)+'</b></div>'+
     '<p class="toolbar-note" style="margin-top:8px">Sales revenue and cash collection are reported separately, as required. Advance payments are never double-counted as sales.</p></div>'+
+  salesChartCardHtml()+
+  '<div class="card report-sec"><h3>সেরা ৫টি প্রোডাক্ট — Top 5 Products</h3><p class="sub" style="margin-bottom:10px">নির্বাচিত সময়ে ('+r.start+' → '+r.end+') বিক্রি অনুযায়ী</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px"><div><h4 style="margin-bottom:6px">পরিমাণ অনুযায়ী (By Quantity)</h4>'+tableHTML(["Product","Qty Sold","Revenue"], top5Qty)+'</div><div><h4 style="margin-bottom:6px">আয় অনুযায়ী (By Revenue)</h4>'+tableHTML(["Product","Revenue","Qty Sold"], top5Rev)+'</div></div></div>'+
   '<div class="card report-sec"><h3>Daily Sales Report</h3>'+tableHTML(["Date","Net Sales"], dailyRows)+'</div>'+
   '<div class="card report-sec"><h3>Product-wise Sales & Best Sellers</h3>'+tableHTML(["Product","Qty Sold","Revenue","Gross Profit"], prodRows)+'</div>'+
   '<div class="card report-sec"><h3>Category-wise Sales</h3>'+tableHTML(["Category","Revenue"], catRows)+'</div>'+
@@ -2306,6 +2455,7 @@ VIEWS.reports = function(){
 };
 AFTER.reports = function(){
   document.querySelectorAll("[data-rrange]").forEach(b=>b.addEventListener("click",()=>{ repRangeKey=b.getAttribute("data-rrange"); rerender(); }));
+  document.querySelectorAll("[data-scmode]").forEach(b=>b.addEventListener("click",()=>{ salesChartMode=b.getAttribute("data-scmode"); rerender(); }));
   const ap=$("#rApply"); if(ap) ap.addEventListener("click",()=>{ repCustom={start:$("#rFrom").value||todayStr(), end:$("#rTo").value||todayStr()}; rerender(); });
 };
 
@@ -2345,12 +2495,26 @@ function followupRows(){
   return rows.filter(r=>!done[r.key]).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 }
 VIEWS.followup = function(){
+  const stuck = stuckOrders();
+  const srows = stuck.map(({o, days, key})=>{
+    const msg = "আসসালামু আলাইকুম "+(o.customerName||"")+", "+DB.settings.businessName+" থেকে বলছি। আপনার অর্ডার "+o.orderNo+" ("+fmt(orderTotal(o))+") এখনো প্রসেসিংয়ে আছে — দেরির জন্য আন্তরিকভাবে দুঃখিত। আপনি কি অর্ডারটি এখনো নিতে চান? নিশ্চিত করলেই আমরা দ্রুত কুরিয়ারে পাঠিয়ে দেবো। ধন্যবাদ!";
+    return '<tr><td><b>'+esc(o.orderNo)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(o.orderDate)+'</div></td>'+
+    '<td>'+esc(o.customerName)+'<div style="color:var(--muted);font-size:12.5px">'+esc(o.phone||"")+'</div></td>'+
+    '<td>'+statusChip(o.status)+'</td><td><b style="color:var(--danger)">'+days+' দিন</b></td><td>'+fmt(orderTotal(o))+'</td>'+
+    '<td style="white-space:nowrap">'+(o.phone? '<a class="btn small" style="background:#22B358;box-shadow:none" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(o.phone)+'?text='+encodeURIComponent(msg)+'">WhatsApp</a> ' : "")+
+    '<button class="btn small gray" data-fudone="'+esc(key)+'">Mark contacted</button></td></tr>';
+  }).join("");
+  const stuckCard = '<div class="card" style="margin-bottom:16px"><h3>⏳ ঝুলে থাকা অর্ডার</h3>'+
+  '<p class="sub" style="margin-bottom:12px">New / Confirmed / Processing অবস্থায় ২+ দিন ধরে পড়ে আছে, এখনো কোনো কুরিয়ার বা ট্র্যাকিং হয়নি — WhatsApp-এ মনে করিয়ে দিন, যোগাযোগ হলে “Mark contacted” চাপুন।</p>'+
+  (stuck.length ? '<div class="table-wrap"><table><thead><tr><th>অর্ডার</th><th>কাস্টমার</th><th>স্ট্যাটাস</th><th>আটকে আছে</th><th>পরিমাণ</th><th></th></tr></thead><tbody>'+srows+'</tbody></table></div>'
+    : emptyState("কোনো ঝুলে থাকা অর্ডার নেই 🎉","সব অর্ডার সময়মতো প্রসেস হচ্ছে।"))+'</div>';
   const rows = followupRows();
   const trs = rows.map(r=>'<tr><td><b>'+esc(r.name)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(r.type)+'</div></td>'+
     '<td>'+esc(r.phone||"—")+'</td><td>'+esc(r.reason)+'</td><td>'+esc(r.date||"—")+'</td>'+
     '<td style="white-space:nowrap">'+(r.phone? '<a class="btn small" style="background:#22B358;box-shadow:none" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(r.phone)+'">WhatsApp</a> ' : "")+
     '<button class="btn small gray" data-fudone="'+esc(r.key)+'">Mark contacted</button></td></tr>').join("");
   return pageHead(t("followup"), "")+
+  stuckCard+
   '<div class="card"><p class="sub" style="margin-bottom:12px">যাদের ফলো-আপ করা দরকার — ৩০+ দিন আগের কাস্টমার, ক্যান্সেল হওয়া অর্ডার, আর আগ্রহী/উত্তর-না-পাওয়া মেসেজ। যোগাযোগ হয়ে গেলে “Mark contacted” চাপুন — তালিকা থেকে সরে যাবে।</p>'+
   (rows.length? '<div class="table-wrap"><table><thead><tr><th>নাম</th><th>ফোন</th><th>কেন ফলো-আপ</th><th>শেষ activity</th><th></th></tr></thead><tbody>'+trs+'</tbody></table></div>'
     : emptyState("কোনো ফলো-আপ বাকি নেই 🎉","সব কাস্টমারের সাথে যোগাযোগ আপ টু ডেট আছে।"))+'</div>';
