@@ -2185,10 +2185,11 @@ VIEWS.couriers = function(){
   const totalPaid=list.reduce((s,x)=>s+(x.courierPayment||0),0);
   const rows=list.map(sh=>{
     const o=orderById(sh.orderId);
+    const trackMsg="আসসালামু আলাইকুম "+(o?(o.customerName||""):"")+", "+DB.settings.businessName+" থেকে বলছি। আপনার অর্ডার "+(o?o.orderNo:"")+" কুরিয়ারে ("+sh.courierName+") পাঠানো হয়েছে। 📦"+(sh.trackingId?" Tracking ID: "+sh.trackingId+"।":"")+" লাইভ স্ট্যাটাস দেখুন এখানে: https://imkiya07.github.io/bilizza-web/track.html — পেজে আপনার অর্ডার নম্বর ও ফোন নম্বর দিলেই স্ট্যাটাস দেখা যাবে। ধন্যবাদ!";
     return '<tr><td>'+esc(sh.parcelDate||"")+'</td><td>'+esc(o?o.orderNo:"#"+sh.orderId)+'</td><td>'+esc(sh.courierName)+'</td>'+
     '<td>'+esc(sh.trackingId||"—")+'</td><td>'+statusChip(sh.status)+'</td><td>'+fmt(sh.codAmount)+'</td><td>'+fmt(sh.courierPayment)+'</td>'+
     '<td>'+(sh.codAmount-sh.courierPayment>0?'<b style="color:var(--danger)">'+fmt(sh.codAmount-sh.courierPayment)+'</b>':fmt(0))+'</td>'+
-    '<td style="white-space:nowrap"><button class="btn small gray" data-shlabel="'+sh.id+'">Label</button> '+(sh.consignmentId? '<button class="btn small ghost" data-sfstatus="'+sh.id+'">Sync Steadfast Status</button> ' : '<button class="btn small ghost" data-sfsend="'+sh.id+'">Send to Steadfast</button> ')+'<button class="btn small ghost" data-shedit="'+sh.id+'">Edit</button> <button class="btn small danger" data-shdel="'+sh.id+'">Delete</button></td></tr>';
+    '<td style="white-space:nowrap">'+(o&&o.phone? '<a class="btn small" style="background:#22B358;box-shadow:none" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(o.phone)+'?text='+encodeURIComponent(trackMsg)+'">Tracking পাঠাও</a> ' : "")+'<button class="btn small gray" data-shlabel="'+sh.id+'">Label</button> '+(sh.consignmentId? '<button class="btn small ghost" data-sfstatus="'+sh.id+'">Sync Steadfast Status</button> ' : '<button class="btn small ghost" data-sfsend="'+sh.id+'">Send to Steadfast</button> ')+'<button class="btn small ghost" data-shedit="'+sh.id+'">Edit</button> <button class="btn small danger" data-shdel="'+sh.id+'">Delete</button></td></tr>';
   }).join("");
   return pageHead(t("couriers"), '<button class="btn" id="shAdd">'+ic(IC.plus,16)+' New Shipment</button>')+
   '<div class="stat-grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">'+
