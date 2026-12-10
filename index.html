@@ -1373,7 +1373,7 @@ function setLang(l){ LANG=l; DB.settings.language=l; save(); document.querySelec
    CUSTOMERS
 ===================================================================== */
 let custQuery="", custDistrict="", custCategory="";
-let fraudPhone="", fraudResultHtml="";
+let fraudPhone="", fraudResultHtml="", fraudNetHtml="";
 VIEWS.customers = function(){
   let list = DB.customers.slice().sort((a,b)=>b.id-a.id);
   if(custQuery) list=list.filter(c=>(c.name+" "+c.phone+" "+(c.district||"")).toLowerCase().includes(custQuery.toLowerCase()));
@@ -1390,7 +1390,8 @@ VIEWS.customers = function(){
   '<div class="card" style="margin-bottom:16px"><h3>🔍 কাস্টমার যাচাই — Fraud Check</h3>'+
   '<p class="sub">ফোন নম্বর দিলেই এই নম্বরের আগের সব অর্ডারের ইতিহাস দেখা যাবে — কয়টা ডেলিভারি, কয়টা ক্যানসেল, কয়টা রিটার্ন আর সফলতার হার। নতুন অর্ডার নেওয়ার আগে যাচাই করে নিন।</p>'+
   '<div class="searchbar" style="margin:12px 0 0"><input type="search" id="fcPhone" placeholder="ফোন নম্বর লিখুন (01XXXXXXXXX)" value="'+esc(fraudPhone)+'"><button class="btn" id="fcGo">যাচাই করুন</button></div>'+
-  (fraudResultHtml ? '<div style="margin-top:12px;background:#F7FCFF;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px">'+fraudResultHtml+'</div>' : "")+'</div>'+
+  (fraudResultHtml ? '<div style="margin-top:12px;background:#F7FCFF;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px">'+fraudResultHtml+'</div>' : "")+
+  (fraudNetHtml ? '<div style="margin-top:10px;background:#FFFDF5;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px">'+fraudNetHtml+'</div>' : "")+'</div>'+
   '<div class="card">'+ searchBar("cSearch","Search name, phone, district…",
     '<select id="cDist"><option value="">All Districts</option>'+DISTRICTS.map(d=>'<option'+(custDistrict===d?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select>'+
     '<select id="cCat"><option value="">All Categories</option>'+DB.settings.customerCategories.map(d=>'<option'+(custCategory===d?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select>')+
@@ -1419,6 +1420,23 @@ AFTER.customers = function(){
     const cust = DB.customers.find(c=>phoneKey10(c.phone)===phoneKey10(p));
     fraudResultHtml = (cust? '<div style="margin-bottom:6px"><b>'+esc(cust.name)+'</b> <span style="color:var(--muted)">('+esc(cust.phone)+(cust.district?' · '+esc(cust.district):"")+')</span></div>' : "") + fraudSummaryHtml(p, null);
     rerender();
+    const sfk=(DB.settings.steadfastKey||"").trim(), sfs=(DB.settings.steadfastSecret||"").trim();
+    if(!sfk || !sfs){ fraudNetHtml='<b>Steadfast Network Check:</b> <span style="color:var(--muted)">Settings-এ Steadfast API Key বসালে সব দোকান মিলিয়ে এই নম্বরের রেকর্ডও এখানে দেখা যাবে।</span>'; rerender(); return; }
+    fraudNetHtml='<b>Steadfast Network Check:</b> <span style="color:var(--muted)">খোঁজা হচ্ছে…</span>'; rerender();
+    bridgePost({action:"steadfast_fraud", key:sfk, secret:sfs, phone:p}).then(r=>{
+      if(!r || !r.ok || !r.fraud){ fraudNetHtml='<b>Steadfast Network Check:</b> <span style="color:var(--danger)">পাওয়া যায়নি — '+esc((r&&r.error)||"bridge সমস্যা")+'</span>'; rerender(); return; }
+      const f=r.fraud, dr=f.delivery_ratio, cr=f.cancellation_ratio;
+      const bandBn={none:"কোনো parcel নেই",low:"কম (১–৫)",medium:"মাঝারি (৬–২০)",high:"বেশি (২১–২০০)",very_high:"অনেক বেশি (২০০+)"}[f.volume_band]||f.volume_band||"—";
+      let verdict;
+      if(dr===null || typeof dr==="undefined"){ verdict='<b style="color:#54687A">Steadfast network-এ এই নম্বরের কোনো সম্পূর্ণ ডেলিভারির ইতিহাস নেই — নতুন নম্বর হিসেবে ধরুন।</b>'; }
+      else if(dr>=80){ verdict='<b style="color:#2FA84F">✓ Network-জুড়ে ভালো রেকর্ড — COD পাঠানো তুলনামূলক নিরাপদ।</b>'; }
+      else if(dr>=50){ verdict='<b style="color:#9A6A00">সতর্ক — সম্ভব হলে ডেলিভারি চার্জ অগ্রিম নিন।</b>'; }
+      else { verdict='<b style="color:#E5534B">⚠ Network-জুড়ে ঝুঁকিপূর্ণ — অগ্রিম ছাড়া পাঠাবেন না।</b>'; }
+      fraudNetHtml='<b>Steadfast Network Check</b> <span style="color:var(--muted)">(সব দোকান মিলিয়ে)</span><div style="margin-top:4px">ডেলিভারি সফল: <b>'+(dr===null||typeof dr==="undefined"?"—":dr+"%")+'</b> · বাতিল/ফেরত: <b>'+(cr===null||typeof cr==="undefined"?"—":cr+"%")+'</b> · মোট parcel: '+esc(bandBn)+'</div>'
+        +(f.total_reports? '<div style="color:#E5534B;margin-top:2px">অন্য দোকান থেকে fraud report: <b>'+esc(f.total_reports)+'</b>টি</div>' : "")
+        +'<div style="margin-top:4px">'+verdict+'</div>';
+      rerender();
+    }).catch(()=>{ fraudNetHtml='<b>Steadfast Network Check:</b> <span style="color:var(--danger)">নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।</span>'; rerender(); });
   };
   if(fcGo) fcGo.addEventListener("click", runFraud);
   if(fcIn) fcIn.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); runFraud(); } });
