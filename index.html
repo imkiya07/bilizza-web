@@ -2613,9 +2613,10 @@ VIEWS.inbox = function(){
         : emptyState("কোনো কথোপকথন নেই",""))+
       '</div></div></div>';
   }
-  return pageHead(t("inbox"), '<button class="btn gray" id="inboxReload">Refresh</button>') + body;
+  return pageHead(t("inbox"), '<button class="btn gray" id="inboxReload">Refresh</button>') + autoReplyCardHtml() + body;
 };
 AFTER.inbox = function(){
+  loadAutoReply();
   const rl=$("#inboxReload"); if(rl) rl.addEventListener("click",()=>{ INBOX.loaded=false; INBOX.err=""; loadInbox(); rerender(); });
   const rf=$("#inboxRefresh"); if(rf) rf.addEventListener("click",()=>{ INBOX.loaded=false; INBOX.err=""; loadInbox(); rerender(); });
   document.querySelectorAll("[data-conv]").forEach(b=>b.addEventListener("click",()=>{ INBOX.activeKey=b.getAttribute("data-conv"); rerender(); }));
@@ -2648,6 +2649,60 @@ function sendInboxReply(){
       else toast("Reply পাঠানো যায়নি: "+((r&&r.error)||"অজানা সমস্যা")+" — setup বাকি থাকতে পারে");
     })
     .catch(()=>toast("Reply পাঠানো যায়নি — নেটওয়ার্ক সমস্যা"));
+}
+
+
+/* =====================================================================
+   AUTO-REPLY status/settings card (Inbox) — bridge ?type=autoreply
+===================================================================== */
+let AUTOREP = {loaded:false, data:null};
+function autoReplyCardHtml(){
+  return '<div class="card" id="autoReplyCard" style="margin-bottom:18px"><h3 style="margin-bottom:6px">🤖 Auto-reply (Messenger / WhatsApp)</h3>'+
+    '<p class="sub" id="arStatus">Bridge থেকে অবস্থা লোড হচ্ছে…</p><div id="arBody"></div></div>';
+}
+function loadAutoReply(){
+  const url=(DB.settings.wooBridgeUrl||"").trim();
+  const st=$("#arStatus");
+  if(!url){ if(st) st.textContent="Bridge URL সেট করা হয়নি — Settings-এ Bridge URL বসান।"; return; }
+  fetch(url+(url.includes("?")?"&":"?")+"type=autoreply",{method:"GET"})
+    .then(r=>r.json())
+    .then(j=>{
+      if(!j || !j.ok){ if(st) st.textContent="Auto-reply-এর অবস্থা আনা যায়নি: "+((j&&j.error)||"error")+" — Bridge-এর নতুন version deploy হয়েছে তো?"; return; }
+      AUTOREP.loaded=true; AUTOREP.data=j;
+      renderAutoReply();
+    })
+    .catch(()=>{ if(st) st.textContent="Auto-reply-এর অবস্থা আনা যায়নি — নেটওয়ার্ক সমস্যা।"; });
+}
+function renderAutoReply(){
+  const j=AUTOREP.data; if(!j) return;
+  const st=$("#arStatus"), bd=$("#arBody"); if(!st||!bd) return;
+  const cfg=j.configured||{};
+  st.innerHTML = j.enabled
+    ? 'অবস্থা: <b style="color:#1E7A38">চালু আছে ✓</b> — customer মেসেজ করলেই স্বয়ংক্রিয় reply যাবে। শুধু inbound মেসেজের reply যায়; নিজে থেকে (cold) কোনো মেসেজ যায় না।'
+    : 'অবস্থা: <b style="color:#B3261E">বন্ধ আছে</b> — মেসেজ শুধু Inbox-এ জমা হবে, auto-reply যাবে না।';
+  let warn="";
+  if(!cfg.pageToken) warn+='<p class="sub" style="color:#B3261E;margin-top:6px">⚠️ PAGE_TOKEN সেট হয়নি — Messenger auto-reply কাজ করবে না (GO-LIVE-INBOX চেকলিস্ট দেখুন)।</p>';
+  if(!cfg.waToken || !cfg.waPhoneId) warn+='<p class="sub" style="color:#B3261E;margin-top:6px">⚠️ WA_TOKEN/WA_PHONE_ID সেট হয়নি — WhatsApp auto-reply কাজ করবে না (Messenger-এর জন্য লাগবে না)।</p>';
+  if(!cfg.verifyToken) warn+='<p class="sub" style="color:#B3261E;margin-top:6px">⚠️ META_VERIFY_TOKEN সেট হয়নি — Meta webhook verify হবে না।</p>';
+  const rules=(j.rules||[]).map(r=>'<div style="padding:7px 0;border-bottom:1px dashed var(--line)"><b>'+esc(r.label)+'</b>'+
+    '<div style="color:var(--muted);font-size:12.5px">শব্দ: '+esc((r.keywords||[]).join(", "))+'</div>'+
+    '<div style="font-size:13px;white-space:pre-line;margin-top:2px">'+esc(r.reply)+'</div></div>').join("");
+  const extra=(j.extraRules||[]).map(x=>'<div style="font-size:13px;padding:3px 0">• '+esc(x)+'</div>').join("");
+  const recent=(j.recent||[]).map(x=>'<div style="font-size:12.5px;color:var(--muted)">'+esc(x.ts)+' · '+esc(x.channel)+' · '+esc(x.rule)+' · '+esc(x.status)+'</div>').join("");
+  bd.innerHTML = warn +
+    '<div style="margin:10px 0"><button class="btn '+(j.enabled?"danger":"")+'" id="arToggle">'+(j.enabled?"Auto-reply বন্ধ করুন":"Auto-reply চালু করুন")+'</button></div>'+
+    '<h4 style="margin:12px 0 4px">Keyword নিয়ম (read-only)</h4>'+rules+extra+
+    (recent? '<h4 style="margin:12px 0 4px">সাম্প্রতিক auto-reply (AutoReplies log)</h4>'+recent : "");
+  const tg=$("#arToggle"); if(tg) tg.addEventListener("click", toggleAutoReply);
+}
+function toggleAutoReply(){
+  const j=AUTOREP.data; if(!j) return;
+  bridgePost({action:"autoreply_toggle", on:!j.enabled})
+    .then(r=>{
+      if(r && r.ok){ toast(r.enabled?"Auto-reply চালু হয়েছে ✓":"Auto-reply বন্ধ হয়েছে"); AUTOREP.data.enabled=r.enabled; renderAutoReply(); }
+      else toast("পরিবর্তন করা যায়নি: "+((r&&r.error)||"error"));
+    })
+    .catch(()=>toast("পরিবর্তন করা যায়নি — নেটওয়ার্ক সমস্যা"));
 }
 
 /* =====================================================================
